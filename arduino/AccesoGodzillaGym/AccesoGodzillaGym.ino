@@ -1,21 +1,3 @@
-// Control de acceso Godzilla Gym: lector RFID 125kHz Wiegand 26/34-bit + relé de puerta.
-//
-// Cableado:
-//   Lector D0  -> Arduino pin 2 (INT0)
-//   Lector D1  -> Arduino pin 3 (INT1)
-//   Lector GND -> GND común con el Arduino
-//   Lector +12V -> fuente aparte de 12V (NO desde el Arduino)
-//   Relé señal -> Arduino pin 7
-//   Relé alimentación -> según el módulo (5V desde Arduino o fuente aparte)
-//
-// Protocolo por USB Serial (9600 baud):
-//   Arduino -> PC: "TAG:<numero>"   al leer un tag
-//   PC -> Arduino: "OPEN"           abre el relé ~3s
-//                  "DENY"           no hace nada (la puerta ya está cerrada)
-//
-// Regla de seguridad: ante cualquier duda (trama Wiegand inválida, sin
-// respuesta de la PC) el relé se queda desactivado. Nunca abre "por defecto".
-
 #include <stdint.h>
 
 const int PIN_D0 = 2;

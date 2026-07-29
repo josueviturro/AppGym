@@ -59,12 +59,14 @@ namespace Godzilla_Gym
             var windowHandle = WindowNative.GetWindowHandle(this);
             var windowId = Win32Interop.GetWindowIdFromWindow(windowHandle);
             _appWindow = AppWindow.GetFromWindowId(windowId);
-            _appWindow.Resize(new SizeInt32(910, 980)); // 70% del tamaño original (1300x1400, incluye la barra lateral)
+            _appWindow.Resize(new SizeInt32(1150, 1060)); // tamaño inicial cómodo; la ventana es redimensionable y el contenido escala solo
 
             if (_appWindow.Presenter is OverlappedPresenter presenter)
             {
-                presenter.IsResizable = false;
-                presenter.IsMaximizable = false;
+                presenter.IsResizable = true;
+                presenter.IsMaximizable = true;
+                presenter.PreferredMinimumWidth = 900;
+                presenter.PreferredMinimumHeight = 700;
             }
 
             SetWindowIcon(windowHandle);
@@ -358,44 +360,22 @@ namespace Godzilla_Gym
                     Orientation = Orientation.Horizontal,
                     Background = vencido ? new SolidColorBrush(Color.FromArgb(40, 232, 17, 35)) : null,
                 };
-                row.Children.Add(BuildCell(socio.Dni, 160));
-                row.Children.Add(BuildAvatarCell(socio.Nombres, socio.Apellido, 60));
-                row.Children.Add(BuildCell(socio.Nombres, 180));
-                row.Children.Add(BuildCell(socio.Apellido, 180));
+                row.Children.Add(BuildMemberCell(socio, 300));
+                row.Children.Add(BuildCell(socio.Dni, 130));
+                row.Children.Add(BuildPlanPillCell(socio.Arancel, 170));
                 row.Children.Add(BuildPillCell(vencido ? "VENCIDO" : "VIGENTE", positivo: !vencido, 120));
-                row.Children.Add(BuildCell(socio.FechaNacimiento?.ToString("dd/MM/yyyy"), 180));
-                row.Children.Add(BuildCell(socio.Telefono, 180));
-                row.Children.Add(BuildCell(socio.ContactoEmergenciaNombre, 240));
-                row.Children.Add(BuildCell(socio.ContactoEmergenciaTelefono, 240));
-                row.Children.Add(BuildCell(socio.Tag, 160));
-                row.Children.Add(BuildCell(socio.Actividad, 200));
-                row.Children.Add(BuildCell(socio.FechaVencimiento?.ToString("dd/MM/yyyy"), 180));
-                row.Children.Add(BuildCell(socio.Arancel, 200));
-                row.Children.Add(BuildCell(socio.FechaAlta?.ToString("dd/MM/yyyy"), 180));
+                row.Children.Add(BuildCell(socio.FechaVencimiento?.ToString("dd/MM/yyyy"), 150));
+                row.Children.Add(BuildCell(socio.Tag, 120));
+                row.Children.Add(BuildEditActionCell(socio, 60));
                 SociosRows.Children.Add(row);
             }
         }
 
-        private static Border BuildCell(string? text, double width)
-        {
-            return new Border
-            {
-                Width = width,
-                Style = (Style)Application.Current.Resources["TableRowCellStyle"],
-                Child = new TextBlock
-                {
-                    Text = text ?? "",
-                    Style = (Style)Application.Current.Resources["TableRowTextStyle"],
-                    TextWrapping = TextWrapping.Wrap,
-                },
-            };
-        }
-
-        private static Border BuildAvatarCell(string? nombres, string? apellido, double width)
+        private Border BuildMemberCell(Socio socio, double width)
         {
             var iniciales = string.Concat(
-                string.IsNullOrWhiteSpace(nombres) ? "" : nombres.Trim()[0].ToString(),
-                string.IsNullOrWhiteSpace(apellido) ? "" : apellido.Trim()[0].ToString()
+                string.IsNullOrWhiteSpace(socio.Nombres) ? "" : socio.Nombres.Trim()[0].ToString(),
+                string.IsNullOrWhiteSpace(socio.Apellido) ? "" : socio.Apellido.Trim()[0].ToString()
             ).ToUpperInvariant();
 
             var avatar = new Border
@@ -417,11 +397,103 @@ namespace Godzilla_Gym
                 },
             };
 
+            var textos = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            textos.Children.Add(new TextBlock
+            {
+                Text = $"{socio.Nombres} {socio.Apellido}".Trim(),
+                FontSize = 14,
+                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                Foreground = (SolidColorBrush)Application.Current.Resources["TextPrimaryBrush"],
+                TextWrapping = TextWrapping.Wrap,
+            });
+            if (!string.IsNullOrWhiteSpace(socio.Actividad))
+            {
+                textos.Children.Add(new TextBlock
+                {
+                    Text = socio.Actividad,
+                    FontSize = 11,
+                    Foreground = (SolidColorBrush)Application.Current.Resources["TextMutedBrush"],
+                    TextWrapping = TextWrapping.Wrap,
+                });
+            }
+
+            var contenido = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 11 };
+            contenido.Children.Add(avatar);
+            contenido.Children.Add(textos);
+
             return new Border
             {
                 Width = width,
                 Style = (Style)Application.Current.Resources["TableRowCellStyle"],
-                Child = avatar,
+                Child = contenido,
+            };
+        }
+
+        private static Border BuildPlanPillCell(string? plan, double width)
+        {
+            var pill = new Border
+            {
+                Background = (SolidColorBrush)Application.Current.Resources["BgInputBrush"],
+                BorderBrush = (SolidColorBrush)Application.Current.Resources["BorderColorBrush"],
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(999),
+                Padding = new Thickness(10, 3, 10, 3),
+                HorizontalAlignment = HorizontalAlignment.Left,
+                Child = new TextBlock
+                {
+                    Text = string.IsNullOrWhiteSpace(plan) ? "—" : plan,
+                    FontSize = 10,
+                    Foreground = (SolidColorBrush)Application.Current.Resources["TextMutedBrush"],
+                    TextWrapping = TextWrapping.Wrap,
+                },
+            };
+
+            return new Border
+            {
+                Width = width,
+                Style = (Style)Application.Current.Resources["TableRowCellStyle"],
+                Child = pill,
+            };
+        }
+
+        private Border BuildEditActionCell(Socio socio, double width)
+        {
+            var boton = new Button
+            {
+                Width = 30,
+                Height = 30,
+                Padding = new Thickness(0),
+                Background = new SolidColorBrush(Colors.Transparent),
+                BorderThickness = new Thickness(0),
+                CornerRadius = new CornerRadius(7),
+                Content = new FontIcon { Glyph = "", FontFamily = new FontFamily("Segoe Fluent Icons"), FontSize = 13 },
+            };
+            boton.Click += (_, _) =>
+            {
+                PopulateForm(socio);
+                TabFormulario.IsChecked = true;
+            };
+
+            return new Border
+            {
+                Width = width,
+                Style = (Style)Application.Current.Resources["TableRowCellStyle"],
+                Child = boton,
+            };
+        }
+
+        private static Border BuildCell(string? text, double width)
+        {
+            return new Border
+            {
+                Width = width,
+                Style = (Style)Application.Current.Resources["TableRowCellStyle"],
+                Child = new TextBlock
+                {
+                    Text = text ?? "",
+                    Style = (Style)Application.Current.Resources["TableRowTextStyle"],
+                    TextWrapping = TextWrapping.Wrap,
+                },
             };
         }
 
@@ -757,10 +829,10 @@ namespace Godzilla_Gym
             foreach (var pago in pagos)
             {
                 var row = new StackPanel { Orientation = Orientation.Horizontal };
-                row.Children.Add(BuildCell(pago.FechaPago.ToString("dd/MM/yyyy"), 180));
-                row.Children.Add(BuildCell(pago.Arancel, 240));
-                row.Children.Add(BuildCell(FormatearMonto(pago.Monto), 160));
-                row.Children.Add(BuildCell(pago.FechaVencimientoNueva?.ToString("dd/MM/yyyy"), 180));
+                row.Children.Add(BuildCell(pago.FechaPago.ToString("dd/MM/yyyy"), 190));
+                row.Children.Add(BuildCell(pago.Arancel, 250));
+                row.Children.Add(BuildCell(FormatearMonto(pago.Monto), 170));
+                row.Children.Add(BuildCell(pago.FechaVencimientoNueva?.ToString("dd/MM/yyyy"), 200));
                 HistorialRows.Children.Add(row);
             }
         }
@@ -801,10 +873,10 @@ namespace Godzilla_Gym
             foreach (var pago in pagos)
             {
                 var row = new StackPanel { Orientation = Orientation.Horizontal };
-                row.Children.Add(BuildCell(pago.FechaPago.ToString("dd/MM/yyyy"), 180));
-                row.Children.Add(BuildCell(pago.SocioNombre, 200));
-                row.Children.Add(BuildCell(pago.Arancel, 240));
-                row.Children.Add(BuildCell(FormatearMonto(pago.Monto), 160));
+                row.Children.Add(BuildCell(pago.FechaPago.ToString("dd/MM/yyyy"), 190));
+                row.Children.Add(BuildCell(pago.SocioNombre, 210));
+                row.Children.Add(BuildCell(pago.Arancel, 250));
+                row.Children.Add(BuildCell(FormatearMonto(pago.Monto), 170));
                 GananciasRows.Children.Add(row);
             }
         }
