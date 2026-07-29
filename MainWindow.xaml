@@ -1,0 +1,578 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window
+    x:Class="Godzilla_Gym.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Godzilla_Gym"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d"
+    Title="Godzilla Gym">
+
+    <Viewbox Stretch="Uniform">
+    <Grid x:Name="RootGrid" Width="1300" Height="1400" Background="{StaticResource BgAppBrush}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="220" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Barra lateral -->
+            <Border Grid.Column="0" Background="{StaticResource BgPanelBrush}" BorderBrush="{StaticResource BorderColorBrush}" BorderThickness="0,0,1,0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Marca -->
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="10" Margin="20,24,16,24">
+                        <Image Source="Assets/Godzilla gym.png" Width="42" Height="42" Stretch="Uniform" />
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="GODZILLA GYM" FontSize="14" FontWeight="Bold" Foreground="White" CharacterSpacing="15" TextWrapping="Wrap" />
+                            <TextBlock Text="TERMINAL ADMIN" FontSize="9" FontWeight="SemiBold" Foreground="{StaticResource BrandOrangeBrush}" CharacterSpacing="30" Margin="0,2,0,0" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!-- Navegación -->
+                    <StackPanel Grid.Row="1" Spacing="4" Margin="12,4,12,0">
+                        <RadioButton x:Name="TabFormulario" GroupName="MainTabs" Style="{StaticResource SidebarNavItemStyle}" Checked="Tab_Checked" Tag="&#xE77B;" Content="FORMULARIO" />
+                        <RadioButton x:Name="TabSocios" GroupName="MainTabs" Style="{StaticResource SidebarNavItemStyle}" Checked="Tab_Checked" Tag="&#xE8FD;" Content="SOCIOS" />
+                        <RadioButton x:Name="TabHistorial" GroupName="MainTabs" Style="{StaticResource SidebarNavItemStyle}" Checked="Tab_Checked" Tag="&#xF0E3;" Content="HISTORIAL DE PAGOS" />
+                        <RadioButton x:Name="TabGanancias" GroupName="MainTabs" Style="{StaticResource SidebarNavItemStyle}" Checked="Tab_Checked" Tag="&#xE8CB;" Content="GANANCIAS" />
+                    </StackPanel>
+
+                    <!-- Estado de conexión -->
+                    <StackPanel Grid.Row="2" Margin="16,12,16,20" Spacing="10">
+                        <Border BorderBrush="{StaticResource BorderColorBrush}" BorderThickness="0,1,0,0" />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Ellipse x:Name="DotEstadoArduino" Width="8" Height="8" Fill="{StaticResource AccentRedBrush}" />
+                            <TextBlock x:Name="TxtEstadoArduino" Text="ARDUINO: SIN CONEXIÓN" FontSize="9" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" CharacterSpacing="5" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Panel de contenido -->
+            <Grid Grid.Column="1">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <!-- Barra superior compartida: título/subtítulo de la vista + buscador -->
+                <Grid Grid.Row="0" Margin="32,24,32,20">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                        <TextBlock x:Name="TxtViewTitle" Text="FORMULARIO" FontSize="22" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" />
+                        <TextBlock x:Name="TxtViewSubtitle" Text="Alta y edición de socios" FontSize="12" Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0" />
+                    </StackPanel>
+
+                    <StackPanel x:Name="HeaderSearchPanel" Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <AutoSuggestBox x:Name="AutoBuscar" Width="280" PlaceholderText="DNI o nombre..." QueryIcon="Find" />
+                        <Button x:Name="BtnBuscar" Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,0" Height="40">
+                            <FontIcon Glyph="&#xE721;" FontFamily="Segoe Fluent Icons" FontSize="14" />
+                        </Button>
+                        <Button x:Name="BtnBuscarPorTag" Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,0" Height="40">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Glyph="&#xE945;" FontFamily="Segoe Fluent Icons" FontSize="14" />
+                                <TextBlock x:Name="TxtBtnBuscarPorTag" Text="BUSCAR CON TAG" FontSize="10" VerticalAlignment="Center" TextWrapping="NoWrap" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+
+            <Grid x:Name="FormularioTab" Grid.Row="1">
+            <ScrollViewer Padding="32,0,32,32">
+            <Grid ColumnSpacing="24">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1*" />
+                    <ColumnDefinition Width="1*" />
+                    <ColumnDefinition Width="1*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Columna izquierda: Perfil del Socio -->
+                <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}" VerticalAlignment="Top">
+                    <StackPanel Spacing="20">
+
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <FontIcon Glyph="&#xE77B;" FontFamily="Segoe Fluent Icons" Foreground="{StaticResource BrandOrangeBrush}" FontSize="18" />
+                            <TextBlock Text="PERFIL DEL SOCIO" Style="{StaticResource SectionHeaderStyle}" />
+                        </StackPanel>
+                        <Border BorderBrush="{StaticResource BorderColorBrush}" BorderThickness="0,0,0,1" Margin="0,-12,0,-4" />
+
+                        <Grid ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1*" />
+                                <ColumnDefinition Width="1*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="DNI / DOCUMENTO" Style="{StaticResource FieldLabelStyle}" />
+                                <TextBox x:Name="TxtDni" PlaceholderText="Ingrese número" BeforeTextChanging="TxtSoloNumeros_BeforeTextChanging" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="TAG / LLAVERO" Style="{StaticResource FieldLabelStyle}" />
+                                <TextBox x:Name="TxtTag" PlaceholderText="Código del llavero" BeforeTextChanging="TxtSoloNumeros_BeforeTextChanging" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1*" />
+                                <ColumnDefinition Width="1*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="NOMBRES" Style="{StaticResource FieldLabelStyle}" />
+                                <TextBox x:Name="TxtNombres" PlaceholderText="Ej: Leonel" BeforeTextChanging="TxtSoloLetras_BeforeTextChanging" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="APELLIDO" Style="{StaticResource FieldLabelStyle}" />
+                                <TextBox x:Name="TxtApellido" PlaceholderText="Ej: Berland" BeforeTextChanging="TxtSoloLetras_BeforeTextChanging" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1*" />
+                                <ColumnDefinition Width="1*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="FECHA DE NACIMIENTO" Style="{StaticResource FieldLabelStyle}" />
+                                <CalendarDatePicker x:Name="DpFechaNacimiento" PlaceholderText="Seleccionar fecha" HorizontalAlignment="Stretch" DateFormat="{}{day.integer(2)}/{month.integer(2)}/{year.full}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="TELÉFONO PRINCIPAL" Style="{StaticResource FieldLabelStyle}" />
+                                <TextBox x:Name="TxtTelefono" PlaceholderText="11 0000-0000" BeforeTextChanging="TxtSoloTelefono_BeforeTextChanging" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1*" />
+                                <ColumnDefinition Width="1*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="CONTACTO DE EMERGENCIA (NOMBRE)" Style="{StaticResource FieldLabelStyle}" TextWrapping="Wrap" />
+                                <TextBox x:Name="TxtContactoNombre" PlaceholderText="Nombre (Ej: Madre)" BeforeTextChanging="TxtSoloLetras_BeforeTextChanging" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="CONTACTO DE EMERGENCIA (TELÉFONO)" Style="{StaticResource FieldLabelStyle}" TextWrapping="Wrap" />
+                                <TextBox x:Name="TxtContactoTelefono" PlaceholderText="Número de teléfono" BeforeTextChanging="TxtSoloTelefono_BeforeTextChanging" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Button x:Name="BtnCargarConTag" Style="{StaticResource PrimaryActionButtonStyle}" FontSize="12" Padding="10,12">
+                            <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
+                                <FontIcon Glyph="&#xE945;" FontFamily="Segoe Fluent Icons" FontSize="14" />
+                                <TextBlock x:Name="TxtBtnCargarConTag" Text="CARGAR CON TAG" />
+                            </StackPanel>
+                        </Button>
+
+                        <Button x:Name="BtnLimpiarFormulario" Style="{StaticResource SecondaryActionButtonStyle}">
+                            <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
+                                <FontIcon Glyph="&#xE711;" FontFamily="Segoe Fluent Icons" FontSize="14" />
+                                <TextBlock Text="LIMPIAR FORMULARIO" />
+                            </StackPanel>
+                        </Button>
+
+                        <Border BorderBrush="{StaticResource BorderColorBrush}" BorderThickness="0,0,0,1" Margin="0,4,0,-4" />
+
+                        <Button x:Name="BtnNuevoSocio" Style="{StaticResource SecondaryActionButtonStyle}">
+                            <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
+                                <FontIcon Glyph="&#xE710;" FontFamily="Segoe Fluent Icons" Foreground="{StaticResource AccentGreenBrush}" FontSize="14" />
+                                <TextBlock Text="NUEVO SOCIO" />
+                            </StackPanel>
+                        </Button>
+
+                        <Button x:Name="BtnEditarDatos" Style="{StaticResource SecondaryActionButtonStyle}">
+                            <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
+                                <FontIcon Glyph="&#xE70F;" FontFamily="Segoe Fluent Icons" Foreground="{StaticResource AccentBlueBrush}" FontSize="14" />
+                                <TextBlock Text="EDITAR DATOS" />
+                            </StackPanel>
+                        </Button>
+
+                        <Button x:Name="BtnEliminarSocio" Style="{StaticResource DangerActionButtonStyle}">
+                            <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
+                                <FontIcon Glyph="&#xE74D;" FontFamily="Segoe Fluent Icons" Foreground="{StaticResource AccentRedBrush}" FontSize="14" />
+                                <TextBlock Text="ELIMINAR SOCIO" />
+                            </StackPanel>
+                        </Button>
+
+                    </StackPanel>
+                </Border>
+
+                <!-- Columna central: Estado de cuenta -->
+                <StackPanel Grid.Column="1" Spacing="24">
+
+                    <Border Style="{StaticResource CardBorderStyle}" VerticalAlignment="Top">
+                        <StackPanel Spacing="16">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon Glyph="&#xE787;" FontFamily="Segoe Fluent Icons" Foreground="{StaticResource BrandOrangeBrush}" FontSize="18" />
+                                <TextBlock Text="ESTADO DE CUENTA" Style="{StaticResource SectionHeaderStyle}" />
+                            </StackPanel>
+                            <Border BorderBrush="{StaticResource BorderColorBrush}" BorderThickness="0,0,0,1" Margin="0,-8,0,-4" />
+
+                            <Grid ColumnSpacing="16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="1*" />
+                                    <ColumnDefinition Width="1*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="ACTIVIDAD PRINCIPAL" Style="{StaticResource FieldLabelStyle}" />
+                                    <TextBox x:Name="TxtActividad" PlaceholderText="Ej: Musculación Libre" BeforeTextChanging="TxtSoloLetras_BeforeTextChanging" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Text="VENCIMIENTO (AUTOMÁTICO)" Style="{StaticResource FieldLabelStyle}" />
+                                    <CalendarDatePicker x:Name="DpVencimiento" PlaceholderText="Se calcula solo" DateFormat="{}{day.integer(2)}/{month.integer(2)}/{year.full}" IsEnabled="False" />
+                                </StackPanel>
+                            </Grid>
+
+                            <StackPanel>
+                                <TextBlock Text="PLAN / ARANCEL" Style="{StaticResource FieldLabelStyle}" />
+                                <Grid ColumnSpacing="8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <ComboBox x:Name="CmbArancel" Grid.Column="0" PlaceholderText="Seleccione arancel..." HorizontalAlignment="Stretch" />
+                                    <Button x:Name="BtnEliminarPlan" Grid.Column="1" Style="{StaticResource DangerActionButtonStyle}" Padding="10,0" VerticalAlignment="Stretch">
+                                        <FontIcon Glyph="&#xE74D;" FontFamily="Segoe Fluent Icons" Foreground="{StaticResource AccentRedBrush}" FontSize="14" />
+                                    </Button>
+                                </Grid>
+
+                                <Border BorderBrush="{StaticResource BorderColorBrush}" BorderThickness="0,0,0,1" Margin="0,12,0,8" />
+                                <TextBlock Text="CREAR PLAN NUEVO" Style="{StaticResource FieldLabelStyle}" />
+                                <Grid ColumnSpacing="8" Margin="0,4,0,8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="2*" />
+                                        <ColumnDefinition Width="1*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="TxtNuevoPlanNombre" Grid.Column="0" PlaceholderText="Nombre del plan" />
+                                    <TextBox x:Name="TxtNuevoPlanPrecio" Grid.Column="1" PlaceholderText="Precio" BeforeTextChanging="TxtSoloNumeros_BeforeTextChanging" />
+                                </Grid>
+                                <Button x:Name="BtnAgregarPlan" Style="{StaticResource SecondaryActionButtonStyle}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
+                                        <FontIcon Glyph="&#xE710;" FontFamily="Segoe Fluent Icons" Foreground="{StaticResource AccentGreenBrush}" FontSize="14" />
+                                        <TextBlock Text="AGREGAR PLAN" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+
+                            <StackPanel>
+                                <TextBlock Text="FECHA DE ALTA (AUTOMÁTICO)" Style="{StaticResource FieldLabelStyle}" />
+                                <CalendarDatePicker x:Name="DpFechaAlta" PlaceholderText="Se pone sola" DateFormat="{}{day.integer(2)}/{month.integer(2)}/{year.full}" IsEnabled="False" />
+                            </StackPanel>
+
+                            <Border BorderBrush="{StaticResource BorderColorBrush}" BorderThickness="0,0,0,1" Margin="0,4,0,-4" />
+
+                            <Button x:Name="BtnActualizarPago" Style="{StaticResource PrimaryActionButtonStyle}">
+                                <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
+                                    <FontIcon Glyph="&#xE787;" FontFamily="Segoe Fluent Icons" FontSize="14" />
+                                    <TextBlock Text="ACTUALIZAR PAGO" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Border>
+
+                </StackPanel>
+
+                <!-- Columna derecha: Control de acceso + Estado del sistema -->
+                <StackPanel Grid.Column="2" Spacing="24">
+
+                    <Border Style="{StaticResource CardBorderStyle}" VerticalAlignment="Top">
+                        <StackPanel Spacing="16">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon Glyph="&#xE72E;" FontFamily="Segoe Fluent Icons" Foreground="{StaticResource BrandOrangeBrush}" FontSize="18" />
+                                <TextBlock Text="CONTROL DE ACCESO" Style="{StaticResource SectionHeaderStyle}" />
+                            </StackPanel>
+                            <Border BorderBrush="{StaticResource BorderColorBrush}" BorderThickness="0,0,0,1" Margin="0,-8,0,-4" />
+
+                            <Grid ColumnSpacing="10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Button x:Name="BtnProbarAccesoConcedido" Grid.Column="0" Style="{StaticResource SecondaryActionButtonStyle}" HorizontalAlignment="Stretch">
+                                    <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
+                                        <FontIcon Glyph="&#xE73E;" FontFamily="Segoe Fluent Icons" Foreground="{StaticResource AccentGreenBrush}" FontSize="14" />
+                                        <TextBlock Text="PROBAR CONCEDIDO" />
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="BtnProbarAccesoDenegado" Grid.Column="1" Style="{StaticResource SecondaryActionButtonStyle}" HorizontalAlignment="Stretch">
+                                    <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
+                                        <FontIcon Glyph="&#xE711;" FontFamily="Segoe Fluent Icons" Foreground="{StaticResource AccentRedBrush}" FontSize="14" />
+                                        <TextBlock Text="PROBAR DENEGADO" />
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+
+                            <Button x:Name="BtnAbrirPantallaAcceso" Style="{StaticResource SecondaryActionButtonStyle}">
+                                <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
+                                    <TextBlock Text="ABRIR PANTALLA DE ACCESO" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource CardBorderStyle}" VerticalAlignment="Top">
+                        <StackPanel Spacing="16">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon Glyph="&#xE9D9;" FontFamily="Segoe Fluent Icons" Foreground="{StaticResource BrandOrangeBrush}" FontSize="18" />
+                                <TextBlock Text="ESTADO DEL SISTEMA" Style="{StaticResource SectionHeaderStyle}" />
+                            </StackPanel>
+                            <Border BorderBrush="{StaticResource BorderColorBrush}" BorderThickness="0,0,0,1" Margin="0,-8,0,-4" />
+
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Ellipse x:Name="DotEstadoArduino2" Width="8" Height="8" Fill="{StaticResource AccentRedBrush}" />
+                                <TextBlock x:Name="TxtEstadoArduino2" Text="ARDUINO: SIN CONEXIÓN" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" CharacterSpacing="5" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                </StackPanel>
+
+            </Grid>
+            </ScrollViewer>
+            </Grid>
+
+            <Grid x:Name="SociosTab" Grid.Row="1" Visibility="Collapsed" Margin="32,0,32,32">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <Grid Grid.Row="0" ColumnSpacing="16" Margin="0,0,0,16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}">
+                        <StackPanel Orientation="Horizontal" Spacing="14">
+                            <Border Width="42" Height="42" CornerRadius="10" Background="{StaticResource BgInputBrush}">
+                                <FontIcon Glyph="&#xE8FD;" FontFamily="Segoe Fluent Icons" Foreground="{StaticResource BrandOrangeBrush}" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <StackPanel>
+                                <TextBlock Text="TOTAL DE SOCIOS" Style="{StaticResource FieldLabelStyle}" />
+                                <TextBlock x:Name="TxtKpiTotalSocios" Text="0" FontSize="24" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Column="1" Style="{StaticResource CardBorderStyle}">
+                        <StackPanel Orientation="Horizontal" Spacing="14">
+                            <Border Width="42" Height="42" CornerRadius="10" Background="{StaticResource BgInputBrush}">
+                                <FontIcon Glyph="&#xE73E;" FontFamily="Segoe Fluent Icons" Foreground="{StaticResource AccentGreenBrush}" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <StackPanel>
+                                <TextBlock Text="CUOTA AL DÍA" Style="{StaticResource FieldLabelStyle}" />
+                                <TextBlock x:Name="TxtKpiAlDia" Text="0" FontSize="24" FontWeight="Bold" Foreground="{StaticResource AccentGreenBrush}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Column="2" Style="{StaticResource CardBorderStyle}">
+                        <StackPanel Orientation="Horizontal" Spacing="14">
+                            <Border Width="42" Height="42" CornerRadius="10" Background="{StaticResource BgInputBrush}">
+                                <FontIcon Glyph="&#xE711;" FontFamily="Segoe Fluent Icons" Foreground="{StaticResource AccentRedBrush}" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <StackPanel>
+                                <TextBlock Text="VENCIDOS" Style="{StaticResource FieldLabelStyle}" />
+                                <TextBlock x:Name="TxtKpiVencidos" Text="0" FontSize="24" FontWeight="Bold" Foreground="{StaticResource AccentRedBrush}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <Button x:Name="BtnExportarSocios" Grid.Row="1" Style="{StaticResource SecondaryActionButtonStyle}" HorizontalAlignment="Right" Margin="0,0,0,12">
+                    <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
+                        <FontIcon Glyph="&#xE74E;" FontFamily="Segoe Fluent Icons" FontSize="14" />
+                        <TextBlock Text="EXPORTAR A CSV" />
+                    </StackPanel>
+                </Button>
+
+                <Border Grid.Row="2" Background="{StaticResource BgPanelBrush}" BorderBrush="{StaticResource BorderColorBrush}" BorderThickness="1" CornerRadius="12">
+                    <ScrollViewer HorizontalScrollBarVisibility="Auto" HorizontalScrollMode="Enabled" VerticalScrollBarVisibility="Disabled">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+
+                            <StackPanel Grid.Row="0" Orientation="Horizontal">
+                                <Border Style="{StaticResource TableHeaderCellStyle}" Width="160">
+                                    <TextBlock Text="DNI / DOCUMENTO" Style="{StaticResource TableHeaderTextStyle}" />
+                                </Border>
+                                <Border Style="{StaticResource TableHeaderCellStyle}" Width="60" />
+                                <Border Style="{StaticResource TableHeaderCellStyle}" Width="180">
+                                    <TextBlock Text="NOMBRES" Style="{StaticResource TableHeaderTextStyle}" />
+                                </Border>
+                                <Border Style="{StaticResource TableHeaderCellStyle}" Width="180">
+                                    <TextBlock Text="APELLIDO" Style="{StaticResource TableHeaderTextStyle}" />
+                                </Border>
+                                <Border Style="{StaticResource TableHeaderCellStyle}" Width="120">
+                                    <TextBlock Text="ESTADO" Style="{StaticResource TableHeaderTextStyle}" />
+                                </Border>
+                                <Border Style="{StaticResource TableHeaderCellStyle}" Width="180">
+                                    <TextBlock Text="FECHA DE NACIMIENTO" Style="{StaticResource TableHeaderTextStyle}" />
+                                </Border>
+                                <Border Style="{StaticResource TableHeaderCellStyle}" Width="180">
+                                    <TextBlock Text="TELÉFONO PRINCIPAL" Style="{StaticResource TableHeaderTextStyle}" />
+                                </Border>
+                                <Border Style="{StaticResource TableHeaderCellStyle}" Width="240">
+                                    <TextBlock Text="CONTACTO DE EMERGENCIA (NOMBRE)" Style="{StaticResource TableHeaderTextStyle}" TextWrapping="Wrap" />
+                                </Border>
+                                <Border Style="{StaticResource TableHeaderCellStyle}" Width="240">
+                                    <TextBlock Text="CONTACTO DE EMERGENCIA (TELÉFONO)" Style="{StaticResource TableHeaderTextStyle}" TextWrapping="Wrap" />
+                                </Border>
+                                <Border Style="{StaticResource TableHeaderCellStyle}" Width="160">
+                                    <TextBlock Text="TAG / LLAVERO" Style="{StaticResource TableHeaderTextStyle}" />
+                                </Border>
+                                <Border Style="{StaticResource TableHeaderCellStyle}" Width="200">
+                                    <TextBlock Text="ACTIVIDAD PRINCIPAL" Style="{StaticResource TableHeaderTextStyle}" />
+                                </Border>
+                                <Border Style="{StaticResource TableHeaderCellStyle}" Width="180">
+                                    <TextBlock Text="VENCIMIENTO CUOTA" Style="{StaticResource TableHeaderTextStyle}" />
+                                </Border>
+                                <Border Style="{StaticResource TableHeaderCellStyle}" Width="200">
+                                    <TextBlock Text="PLAN / ARANCEL" Style="{StaticResource TableHeaderTextStyle}" />
+                                </Border>
+                                <Border Style="{StaticResource TableHeaderCellStyle}" Width="180" BorderThickness="0,0,0,1">
+                                    <TextBlock Text="FECHA DE ALTA" Style="{StaticResource TableHeaderTextStyle}" />
+                                </Border>
+                            </StackPanel>
+
+                            <!-- Acá van a ir las filas de socios -->
+                            <StackPanel x:Name="SociosRows" Grid.Row="1" />
+                        </Grid>
+                    </ScrollViewer>
+                </Border>
+            </Grid>
+
+            <Grid x:Name="HistorialTab" Grid.Row="1" Visibility="Collapsed" Margin="32,0,32,32">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <Border Grid.Row="0" Style="{StaticResource CardBorderStyle}" Width="440" HorizontalAlignment="Left" Margin="0,0,0,16">
+                    <StackPanel Spacing="12">
+                        <TextBlock Text="BUSCAR SOCIO" Style="{StaticResource FieldLabelStyle}" />
+                        <AutoSuggestBox x:Name="AutoHistorial" PlaceholderText="DNI o nombre..." QueryIcon="Find" />
+                        <TextBlock x:Name="TxtHistorialSocio" Style="{StaticResource FieldLabelStyle}" Foreground="{StaticResource BrandOrangeBrush}" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Row="1" Background="{StaticResource BgPanelBrush}" BorderBrush="{StaticResource BorderColorBrush}" BorderThickness="1" CornerRadius="12">
+                    <ScrollViewer HorizontalScrollBarVisibility="Auto" HorizontalScrollMode="Enabled" VerticalScrollBarVisibility="Disabled">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+
+                            <StackPanel Grid.Row="0" Orientation="Horizontal">
+                                <Border Style="{StaticResource TableHeaderCellStyle}" Width="180">
+                                    <TextBlock Text="FECHA DE PAGO" Style="{StaticResource TableHeaderTextStyle}" />
+                                </Border>
+                                <Border Style="{StaticResource TableHeaderCellStyle}" Width="240">
+                                    <TextBlock Text="PLAN / ARANCEL" Style="{StaticResource TableHeaderTextStyle}" />
+                                </Border>
+                                <Border Style="{StaticResource TableHeaderCellStyle}" Width="160">
+                                    <TextBlock Text="MONTO" Style="{StaticResource TableHeaderTextStyle}" />
+                                </Border>
+                                <Border Style="{StaticResource TableHeaderCellStyle}" Width="180" BorderThickness="0,0,0,1">
+                                    <TextBlock Text="NUEVO VENCIMIENTO" Style="{StaticResource TableHeaderTextStyle}" />
+                                </Border>
+                            </StackPanel>
+
+                            <StackPanel x:Name="HistorialRows" Grid.Row="1" />
+                        </Grid>
+                    </ScrollViewer>
+                </Border>
+            </Grid>
+
+            <Grid x:Name="GananciasTab" Grid.Row="1" Visibility="Collapsed" Margin="32,0,32,32">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <Grid Grid.Row="0" ColumnSpacing="16" Margin="0,0,0,16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}">
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="HOY" Style="{StaticResource FieldLabelStyle}" />
+                            <TextBlock x:Name="TxtGananciaHoy" Text="$0" FontSize="28" FontWeight="Bold" Foreground="{StaticResource AccentGreenBrush}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Column="1" Style="{StaticResource CardBorderStyle}">
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="ESTE MES" Style="{StaticResource FieldLabelStyle}" />
+                            <TextBlock x:Name="TxtGananciaMes" Text="$0" FontSize="28" FontWeight="Bold" Foreground="{StaticResource AccentGreenBrush}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Column="2" Style="{StaticResource CardBorderStyle}">
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="ESTE AÑO" Style="{StaticResource FieldLabelStyle}" />
+                            <TextBlock x:Name="TxtGananciaAnio" Text="$0" FontSize="28" FontWeight="Bold" Foreground="{StaticResource AccentGreenBrush}" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <Border Grid.Row="1" Style="{StaticResource CardBorderStyle}" Margin="0,0,0,16">
+                    <StackPanel Orientation="Horizontal" Spacing="16" VerticalAlignment="Bottom">
+                        <StackPanel Width="220">
+                            <TextBlock Text="VER PAGOS DE UN DÍA" Style="{StaticResource FieldLabelStyle}" />
+                            <CalendarDatePicker x:Name="DpFiltroGanancias" PlaceholderText="Elegir día..." DateFormat="{}{day.integer(2)}/{month.integer(2)}/{year.full}" />
+                        </StackPanel>
+                        <TextBlock x:Name="TxtFiltroGananciasTotal" Text="" Style="{StaticResource FieldLabelStyle}" Foreground="{StaticResource AccentGreenBrush}" VerticalAlignment="Bottom" Margin="0,0,0,8" />
+                        <Button x:Name="BtnQuitarFiltroGanancias" Style="{StaticResource SecondaryActionButtonStyle}" VerticalAlignment="Bottom">
+                            <TextBlock Text="VER TODO EL AÑO" />
+                        </Button>
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Row="2" Background="{StaticResource BgPanelBrush}" BorderBrush="{StaticResource BorderColorBrush}" BorderThickness="1" CornerRadius="12">
+                    <ScrollViewer HorizontalScrollBarVisibility="Auto" HorizontalScrollMode="Enabled" VerticalScrollBarVisibility="Disabled">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+
+                            <StackPanel Grid.Row="0" Orientation="Horizontal">
+                                <Border Style="{StaticResource TableHeaderCellStyle}" Width="180">
+                                    <TextBlock Text="FECHA DE PAGO" Style="{StaticResource TableHeaderTextStyle}" />
+                                </Border>
+                                <Border Style="{StaticResource TableHeaderCellStyle}" Width="200">
+                                    <TextBlock Text="SOCIO" Style="{StaticResource TableHeaderTextStyle}" />
+                                </Border>
+                                <Border Style="{StaticResource TableHeaderCellStyle}" Width="240">
+                                    <TextBlock Text="PLAN / ARANCEL" Style="{StaticResource TableHeaderTextStyle}" />
+                                </Border>
+                                <Border Style="{StaticResource TableHeaderCellStyle}" Width="160" BorderThickness="0,0,0,1">
+                                    <TextBlock Text="MONTO" Style="{StaticResource TableHeaderTextStyle}" />
+                                </Border>
+                            </StackPanel>
+
+                            <StackPanel x:Name="GananciasRows" Grid.Row="1" />
+                        </Grid>
+                    </ScrollViewer>
+                </Border>
+            </Grid>
+
+            </Grid>
+    </Grid>
+    </Viewbox>
+</Window>

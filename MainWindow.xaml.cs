@@ -1,0 +1,1231 @@
+using Microsoft.UI;
+using Microsoft.UI.Windowing;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
+using Microsoft.UI.Xaml.Data;
+using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Navigation;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Runtime.InteropServices.WindowsRuntime;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+using Windows.Foundation;
+using Windows.Foundation.Collections;
+using Windows.Graphics;
+using Windows.Storage.Pickers;
+using Windows.UI;
+using WinRT.Interop;
+
+
+namespace Godzilla_Gym
+{
+
+    public sealed partial class MainWindow : Window
+    {
+        [DllImport("user32.dll")]
+        private static extern IntPtr SendMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
+
+        private const uint WM_SETICON = 0x0080;
+        private const int ICON_SMALL = 0;
+        private const int ICON_BIG = 1;
+
+        private readonly AppWindow _appWindow;
+
+        private readonly SemaphoreSlim _dialogoSemaphore = new(1, 1);
+
+        private readonly SocioService? _socioService;
+        private readonly PagoService? _pagoService;
+        private readonly PlanService? _planService;
+        private readonly string? _configError;
+        private string? _dniCargado;
+
+        private readonly DoorAccessService? _doorAccessService;
+        private bool _esperandoTagParaFormulario;
+        private bool _esperandoTagParaBuscar;
+
+        private AccessDisplayWindow? _accessDisplayWindow;
+
+        public MainWindow()
+        {
+            InitializeComponent();
+
+            var windowHandle = WindowNative.GetWindowHandle(this);
+            var windowId = Win32Interop.GetWindowIdFromWindow(windowHandle);
+            _appWindow = AppWindow.GetFromWindowId(windowId);
+            _appWindow.Resize(new SizeInt32(910, 980)); // 70% del tamaño original (1300x1400, incluye la barra lateral)
+
+            if (_appWindow.Presenter is OverlappedPresenter presenter)
+            {
+                presenter.IsResizable = false;
+                presenter.IsMaximizable = false;
+            }
+
+            SetWindowIcon(windowHandle);
+
+            try
+            {
+                _socioService = new SocioService();
+                _pagoService = new PagoService();
+                _planService = new PlanService();
+            }
+            catch (Exception ex)
+            {
+                _configError = ex.Message;
+            }
+
+            try
+            {
+                _doorAccessService = new DoorAccessService(DispatcherQueue);
+                _doorAccessService.TagScanned += DoorAccessService_TagScanned;
+                Closed += (_, _) => _doorAccessService?.Dispose();
+            }
+            catch
+            {
+                // Arduino no conectado o puerto COM no disponible todavía: el control de
+                // acceso por tag queda inactivo, pero el resto de la app sigue funcionando.
+                _doorAccessService = null;
+            }
+
+            if (_doorAccessService != null)
+            {
+                DotEstadoArduino.Fill = (SolidColorBrush)Application.Current.Resources["AccentGreenBrush"];
+                TxtEstadoArduino.Text = "ARDUINO: CONECTADO";
+                DotEstadoArduino2.Fill = (SolidColorBrush)Application.Current.Resources["AccentGreenBrush"];
+                TxtEstadoArduino2.Text = "ARDUINO: CONECTADO";
+            }
+
+            AbrirPantallaAcceso();
+            Closed += (_, _) => _accessDisplayWindow?.Close();
+
+            BtnNuevoSocio.Click += BtnNuevoSocio_Click;
+            BtnEditarDatos.Click += BtnEditarDatos_Click;
+            BtnEliminarSocio.Click += BtnEliminarSocio_Click;
+            BtnBuscar.Click += BtnBuscar_Click;
+            BtnBuscarPorTag.Click += BtnBuscarPorTag_Click;
+            AutoBuscar.QuerySubmitted += AutoBuscar_QuerySubmitted;
+            AutoBuscar.SuggestionChosen += AutoBuscar_SuggestionChosen;
+            AutoHistorial.QuerySubmitted += AutoHistorial_QuerySubmitted;
+            AutoHistorial.SuggestionChosen += AutoHistorial_SuggestionChosen;
+            BtnCargarConTag.Click += BtnCargarConTag_Click;
+            BtnLimpiarFormulario.Click += BtnLimpiarFormulario_Click;
+            BtnActualizarPago.Click += BtnActualizarPago_Click;
+            BtnProbarAccesoConcedido.Click += BtnProbarAccesoConcedido_Click;
+            BtnProbarAccesoDenegado.Click += BtnProbarAccesoDenegado_Click;
+            BtnAbrirPantallaAcceso.Click += BtnAbrirPantallaAcceso_Click;
+            DpFiltroGanancias.DateChanged += DpFiltroGanancias_DateChanged;
+            BtnQuitarFiltroGanancias.Click += BtnQuitarFiltroGanancias_Click;
+            BtnEliminarPlan.Click += BtnEliminarPlan_Click;
+            BtnAgregarPlan.Click += BtnAgregarPlan_Click;
+
+            _ = RefreshPlanesAsync();
+            BtnExportarSocios.Click += BtnExportarSocios_Click;
+
+            TabFormulario.IsChecked = true;
+        }
+
+        private void SetWindowIcon(IntPtr windowHandle)
+        {
+            var iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "Godzilla gym.png");
+            if (!File.Exists(iconPath)) return;
+
+            using var original = new System.Drawing.Bitmap(iconPath);
+            using var big = new System.Drawing.Bitmap(original, new System.Drawing.Size(256, 256));
+            using var small = new System.Drawing.Bitmap(original, new System.Drawing.Size(32, 32));
+
+            var bigIcon = big.GetHicon();
+            var smallIcon = small.GetHicon();
+
+            SendMessage(windowHandle, WM_SETICON, (IntPtr)ICON_BIG, bigIcon);
+            SendMessage(windowHandle, WM_SETICON, (IntPtr)ICON_SMALL, smallIcon);
+
+            // API propia de WinAppSDK: es la que efectivamente actualiza el ícono en la barra de tareas.
+            _appWindow.SetIcon(Win32Interop.GetIconIdFromIcon(bigIcon));
+        }
+
+        private async void Tab_Checked(object sender, RoutedEventArgs e)
+        {
+            var checkedTab = (RadioButton)sender;
+
+            FormularioTab.Visibility = checkedTab == TabFormulario ? Visibility.Visible : Visibility.Collapsed;
+            SociosTab.Visibility = checkedTab == TabSocios ? Visibility.Visible : Visibility.Collapsed;
+            HistorialTab.Visibility = checkedTab == TabHistorial ? Visibility.Visible : Visibility.Collapsed;
+            GananciasTab.Visibility = checkedTab == TabGanancias ? Visibility.Visible : Visibility.Collapsed;
+
+            if (checkedTab == TabFormulario)
+            {
+                TxtViewTitle.Text = "FORMULARIO";
+                TxtViewSubtitle.Text = "Alta y edición de socios";
+            }
+            else if (checkedTab == TabSocios)
+            {
+                TxtViewTitle.Text = "SOCIOS";
+                TxtViewSubtitle.Text = "Listado completo de socios registrados";
+            }
+            else if (checkedTab == TabHistorial)
+            {
+                TxtViewTitle.Text = "HISTORIAL DE PAGOS";
+                TxtViewSubtitle.Text = "Consultá los pagos registrados por socio";
+            }
+            else if (checkedTab == TabGanancias)
+            {
+                TxtViewTitle.Text = "GANANCIAS";
+                TxtViewSubtitle.Text = "Reporte de ingresos del gimnasio";
+            }
+
+            HeaderSearchPanel.Visibility = (checkedTab == TabFormulario || checkedTab == TabSocios)
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+
+            if (checkedTab == TabSocios)
+            {
+                await RefreshSociosAsync();
+            }
+            else if (checkedTab == TabGanancias)
+            {
+                await RefreshGananciasAsync();
+            }
+        }
+
+        private void TxtSoloNumeros_BeforeTextChanging(TextBox sender, TextBoxBeforeTextChangingEventArgs args)
+        {
+            args.Cancel = args.NewText.Any(c => !char.IsDigit(c));
+        }
+
+        private void TxtSoloLetras_BeforeTextChanging(TextBox sender, TextBoxBeforeTextChangingEventArgs args)
+        {
+            args.Cancel = args.NewText.Any(c => !char.IsLetter(c) && !char.IsWhiteSpace(c) && c != '-' && c != '\'');
+        }
+
+        private void TxtSoloTelefono_BeforeTextChanging(TextBox sender, TextBoxBeforeTextChangingEventArgs args)
+        {
+            args.Cancel = args.NewText.Any(c => !char.IsDigit(c) && c != '+' && c != '-' && c != ' ' && c != '(' && c != ')');
+        }
+
+        private async Task<bool> EnsureServiceReadyAsync()
+        {
+            if (_socioService != null) return true;
+
+            await ShowErrorAsync(
+                "Configuración de Supabase faltante",
+                _configError ?? "No se pudo inicializar la conexión con la base de datos.");
+            return false;
+        }
+
+        private Task ShowErrorAsync(string title, string message) => MostrarDialogoAsync(title, message);
+
+        private Task ShowExitoAsync(string mensaje) => MostrarDialogoAsync("Listo", mensaje);
+
+        private async Task MostrarDialogoAsync(string titulo, string mensaje)
+        {
+            // Solo un ContentDialog puede estar abierto a la vez en WinUI — si dos
+            // llamadas se disparan casi juntas (doble click, dos eventos seguidos),
+            // este semáforo hace que la segunda espere a que cierre la primera en
+            // vez de tirar una excepción.
+            await _dialogoSemaphore.WaitAsync();
+            try
+            {
+                var dialog = new ContentDialog
+                {
+                    Title = titulo,
+                    Content = mensaje,
+                    CloseButtonText = "Cerrar",
+                    XamlRoot = Content.XamlRoot,
+                };
+                await dialog.ShowAsync();
+            }
+            finally
+            {
+                _dialogoSemaphore.Release();
+            }
+        }
+
+        private async Task<bool> ConfirmAsync(string title, string message, string primaryButtonText = "Confirmar")
+        {
+            await _dialogoSemaphore.WaitAsync();
+            try
+            {
+                var dialog = new ContentDialog
+                {
+                    Title = title,
+                    Content = message,
+                    PrimaryButtonText = primaryButtonText,
+                    CloseButtonText = "Cancelar",
+                    DefaultButton = ContentDialogButton.Close,
+                    XamlRoot = Content.XamlRoot,
+                };
+                var result = await dialog.ShowAsync();
+                return result == ContentDialogResult.Primary;
+            }
+            finally
+            {
+                _dialogoSemaphore.Release();
+            }
+        }
+
+        private Socio ReadFormToSocio()
+        {
+            return new Socio
+            {
+                Dni = TxtDni.Text.Trim(),
+                Nombres = TxtNombres.Text.Trim(),
+                Apellido = TxtApellido.Text.Trim(),
+                FechaNacimiento = DpFechaNacimiento.Date?.DateTime,
+                Telefono = TxtTelefono.Text.Trim(),
+                ContactoEmergenciaNombre = TxtContactoNombre.Text.Trim(),
+                ContactoEmergenciaTelefono = TxtContactoTelefono.Text.Trim(),
+                Tag = TxtTag.Text.Trim(),
+                Actividad = TxtActividad.Text.Trim(),
+                FechaVencimiento = DpVencimiento.Date?.DateTime,
+                Arancel = (CmbArancel.SelectedItem as ComboBoxItem)?.Content?.ToString(),
+                FechaAlta = DpFechaAlta.Date?.DateTime,
+            };
+        }
+
+        private void PopulateForm(Socio socio)
+        {
+            _dniCargado = socio.Dni;
+            TxtDni.Text = socio.Dni ?? "";
+            TxtNombres.Text = socio.Nombres ?? "";
+            TxtApellido.Text = socio.Apellido ?? "";
+            DpFechaNacimiento.Date = socio.FechaNacimiento.HasValue ? new DateTimeOffset(socio.FechaNacimiento.Value) : null;
+            TxtTelefono.Text = socio.Telefono ?? "";
+            TxtContactoNombre.Text = socio.ContactoEmergenciaNombre ?? "";
+            TxtContactoTelefono.Text = socio.ContactoEmergenciaTelefono ?? "";
+            TxtTag.Text = socio.Tag ?? "";
+            TxtActividad.Text = socio.Actividad ?? "";
+            DpVencimiento.Date = socio.FechaVencimiento.HasValue ? new DateTimeOffset(socio.FechaVencimiento.Value) : null;
+
+            CmbArancel.SelectedItem = CmbArancel.Items
+                .OfType<ComboBoxItem>()
+                .FirstOrDefault(item => string.Equals(item.Content?.ToString(), socio.Arancel, StringComparison.Ordinal));
+
+            DpFechaAlta.Date = socio.FechaAlta.HasValue ? new DateTimeOffset(socio.FechaAlta.Value) : null;
+        }
+
+        private void ClearForm()
+        {
+            _dniCargado = null;
+            TxtDni.Text = "";
+            TxtNombres.Text = "";
+            TxtApellido.Text = "";
+            DpFechaNacimiento.Date = null;
+            TxtTelefono.Text = "";
+            TxtContactoNombre.Text = "";
+            TxtContactoTelefono.Text = "";
+            TxtTag.Text = "";
+            TxtActividad.Text = "";
+            DpVencimiento.Date = null;
+            CmbArancel.SelectedItem = null;
+            DpFechaAlta.Date = null;
+        }
+
+        private async Task RefreshSociosAsync()
+        {
+            if (!await EnsureServiceReadyAsync()) return;
+
+            try
+            {
+                var socios = await _socioService!.GetAllAsync();
+                RenderSociosRows(socios);
+
+                var vencidos = socios.Count(s => !s.FechaVencimiento.HasValue || s.FechaVencimiento.Value.Date < DateTime.Today);
+                TxtKpiTotalSocios.Text = socios.Count.ToString();
+                TxtKpiAlDia.Text = (socios.Count - vencidos).ToString();
+                TxtKpiVencidos.Text = vencidos.ToString();
+            }
+            catch (Exception ex)
+            {
+                await ShowErrorAsync("Error al cargar socios", ex.Message);
+            }
+        }
+
+        private void RenderSociosRows(List<Socio> socios)
+        {
+            SociosRows.Children.Clear();
+
+            foreach (var socio in socios)
+            {
+                var vencido = !socio.FechaVencimiento.HasValue || socio.FechaVencimiento.Value.Date < DateTime.Today;
+                var row = new StackPanel
+                {
+                    Orientation = Orientation.Horizontal,
+                    Background = vencido ? new SolidColorBrush(Color.FromArgb(40, 232, 17, 35)) : null,
+                };
+                row.Children.Add(BuildCell(socio.Dni, 160));
+                row.Children.Add(BuildAvatarCell(socio.Nombres, socio.Apellido, 60));
+                row.Children.Add(BuildCell(socio.Nombres, 180));
+                row.Children.Add(BuildCell(socio.Apellido, 180));
+                row.Children.Add(BuildPillCell(vencido ? "VENCIDO" : "VIGENTE", positivo: !vencido, 120));
+                row.Children.Add(BuildCell(socio.FechaNacimiento?.ToString("dd/MM/yyyy"), 180));
+                row.Children.Add(BuildCell(socio.Telefono, 180));
+                row.Children.Add(BuildCell(socio.ContactoEmergenciaNombre, 240));
+                row.Children.Add(BuildCell(socio.ContactoEmergenciaTelefono, 240));
+                row.Children.Add(BuildCell(socio.Tag, 160));
+                row.Children.Add(BuildCell(socio.Actividad, 200));
+                row.Children.Add(BuildCell(socio.FechaVencimiento?.ToString("dd/MM/yyyy"), 180));
+                row.Children.Add(BuildCell(socio.Arancel, 200));
+                row.Children.Add(BuildCell(socio.FechaAlta?.ToString("dd/MM/yyyy"), 180));
+                SociosRows.Children.Add(row);
+            }
+        }
+
+        private static Border BuildCell(string? text, double width)
+        {
+            return new Border
+            {
+                Width = width,
+                Style = (Style)Application.Current.Resources["TableRowCellStyle"],
+                Child = new TextBlock
+                {
+                    Text = text ?? "",
+                    Style = (Style)Application.Current.Resources["TableRowTextStyle"],
+                    TextWrapping = TextWrapping.Wrap,
+                },
+            };
+        }
+
+        private static Border BuildAvatarCell(string? nombres, string? apellido, double width)
+        {
+            var iniciales = string.Concat(
+                string.IsNullOrWhiteSpace(nombres) ? "" : nombres.Trim()[0].ToString(),
+                string.IsNullOrWhiteSpace(apellido) ? "" : apellido.Trim()[0].ToString()
+            ).ToUpperInvariant();
+
+            var avatar = new Border
+            {
+                Width = 32,
+                Height = 32,
+                CornerRadius = new CornerRadius(16),
+                Background = new SolidColorBrush(Color.FromArgb(35, 255, 59, 0)),
+                BorderBrush = (SolidColorBrush)Application.Current.Resources["BrandOrangeBrush"],
+                BorderThickness = new Thickness(1),
+                Child = new TextBlock
+                {
+                    Text = iniciales,
+                    FontSize = 11,
+                    FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                    Foreground = (SolidColorBrush)Application.Current.Resources["BrandOrangeBrush"],
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center,
+                },
+            };
+
+            return new Border
+            {
+                Width = width,
+                Style = (Style)Application.Current.Resources["TableRowCellStyle"],
+                Child = avatar,
+            };
+        }
+
+        private static Border BuildPillCell(string texto, bool positivo, double width)
+        {
+            var color = (SolidColorBrush)Application.Current.Resources[positivo ? "AccentGreenBrush" : "AccentRedBrush"];
+            var pill = new Border
+            {
+                Background = new SolidColorBrush(Color.FromArgb(35, color.Color.R, color.Color.G, color.Color.B)),
+                BorderBrush = color,
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(999),
+                Padding = new Thickness(10, 3, 10, 3),
+                HorizontalAlignment = HorizontalAlignment.Left,
+                Child = new TextBlock
+                {
+                    Text = texto,
+                    FontSize = 10,
+                    Foreground = color,
+                },
+            };
+
+            return new Border
+            {
+                Width = width,
+                Style = (Style)Application.Current.Resources["TableRowCellStyle"],
+                Child = pill,
+            };
+        }
+
+        private async void BtnNuevoSocio_Click(object sender, RoutedEventArgs e)
+        {
+            if (!await EnsureServiceReadyAsync()) return;
+
+            var socio = ReadFormToSocio();
+            var camposFaltantes = new List<string>();
+
+            if (string.IsNullOrWhiteSpace(socio.Dni)) camposFaltantes.Add("DNI / Documento");
+            if (string.IsNullOrWhiteSpace(socio.Nombres)) camposFaltantes.Add("Nombres");
+            if (string.IsNullOrWhiteSpace(socio.Apellido)) camposFaltantes.Add("Apellido");
+            if (socio.FechaNacimiento is null) camposFaltantes.Add("Fecha de nacimiento");
+            if (string.IsNullOrWhiteSpace(socio.Telefono)) camposFaltantes.Add("Teléfono principal");
+            if (string.IsNullOrWhiteSpace(socio.ContactoEmergenciaNombre)) camposFaltantes.Add("Contacto de emergencia (nombre)");
+            if (string.IsNullOrWhiteSpace(socio.Tag)) camposFaltantes.Add("Tag / Llavero");
+            if (string.IsNullOrWhiteSpace(socio.Actividad)) camposFaltantes.Add("Actividad principal");
+            if (string.IsNullOrWhiteSpace(socio.Arancel)) camposFaltantes.Add("Plan / Arancel");
+
+            if (camposFaltantes.Count > 0)
+            {
+                await ShowErrorAsync("Datos incompletos", "Completá los siguientes campos:\n- " + string.Join("\n- ", camposFaltantes));
+                return;
+            }
+
+            if (!socio.Dni.All(char.IsDigit))
+            {
+                await ShowErrorAsync("DNI inválido", "El DNI debe contener solo números.");
+                return;
+            }
+
+            socio.FechaVencimiento = DateTime.Today.AddMonths(1);
+            socio.FechaAlta = DateTime.Today;
+
+            try
+            {
+                await _socioService!.CreateAsync(socio);
+                await RegistrarPagoSiCorrespondeAsync(socio);
+                await ShowExitoAsync($"{socio.Nombres} {socio.Apellido} se guardó correctamente.");
+                ClearForm();
+                if (TabSocios.IsChecked == true)
+                {
+                    await RefreshSociosAsync();
+                }
+            }
+            catch (Exception ex)
+            {
+                await ShowErrorAsync("Error al guardar", ex.Message);
+            }
+        }
+
+        private async Task RegistrarPagoSiCorrespondeAsync(Socio socio)
+        {
+            if (_pagoService == null)
+            {
+                await ShowErrorAsync("Aviso: pago no registrado", "No hay conexión con Supabase, así que este pago no quedó guardado en el historial ni en las ganancias.");
+                return;
+            }
+
+            var planSeleccionado = (CmbArancel.SelectedItem as ComboBoxItem)?.Tag as Plan;
+            if (planSeleccionado == null)
+            {
+                await ShowErrorAsync("Aviso: pago no registrado", "No se pudo determinar el precio del plan seleccionado. El socio se guardó igual, pero este pago no quedó en el historial ni en las ganancias.");
+                return;
+            }
+
+            try
+            {
+                await _pagoService.RegistrarPagoAsync(new Pago
+                {
+                    SocioDni = socio.Dni,
+                    SocioNombre = $"{socio.Nombres} {socio.Apellido}",
+                    Arancel = socio.Arancel,
+                    Monto = planSeleccionado.Precio,
+                    FechaPago = DateTime.Today,
+                    FechaVencimientoNueva = socio.FechaVencimiento,
+                });
+            }
+            catch (Exception ex)
+            {
+                await ShowErrorAsync("Aviso: pago no registrado", $"El socio se guardó, pero no se pudo registrar el pago en el historial: {ex.Message}");
+            }
+        }
+
+        private async void BtnEditarDatos_Click(object sender, RoutedEventArgs e)
+        {
+            if (!await EnsureServiceReadyAsync()) return;
+
+            var socio = ReadFormToSocio();
+            if (string.IsNullOrWhiteSpace(socio.Dni))
+            {
+                await ShowErrorAsync("Falta el DNI", "Cargá el DNI del socio que querés editar.");
+                return;
+            }
+
+            if (!socio.Dni.All(char.IsDigit))
+            {
+                await ShowErrorAsync("DNI inválido", "El DNI debe contener solo números.");
+                return;
+            }
+
+            var dniOriginal = _dniCargado ?? socio.Dni;
+
+            try
+            {
+                await _socioService!.UpdateAsync(dniOriginal, socio);
+                _dniCargado = socio.Dni;
+                await ShowExitoAsync($"Los datos de {socio.Nombres} {socio.Apellido} se actualizaron correctamente.");
+                if (TabSocios.IsChecked == true)
+                {
+                    await RefreshSociosAsync();
+                }
+            }
+            catch (Exception ex)
+            {
+                await ShowErrorAsync("Error al editar", ex.Message);
+            }
+        }
+
+        private async void BtnEliminarSocio_Click(object sender, RoutedEventArgs e)
+        {
+            if (!await EnsureServiceReadyAsync()) return;
+
+            var dni = _dniCargado ?? TxtDni.Text.Trim();
+            if (string.IsNullOrWhiteSpace(dni))
+            {
+                await ShowErrorAsync("Falta el DNI", "Cargá el DNI del socio que querés eliminar.");
+                return;
+            }
+
+            var confirmado = await ConfirmAsync("Eliminar socio", $"¿Seguro que querés eliminar al socio con DNI {dni}? Esta acción no se puede deshacer.", "Eliminar");
+            if (!confirmado) return;
+
+            try
+            {
+                await _socioService!.DeleteAsync(dni);
+                ClearForm();
+                if (TabSocios.IsChecked == true)
+                {
+                    await RefreshSociosAsync();
+                }
+            }
+            catch (Exception ex)
+            {
+                await ShowErrorAsync("Error al eliminar", ex.Message);
+            }
+        }
+
+        private async void BtnBuscar_Click(object sender, RoutedEventArgs e)
+        {
+            await ActualizarSugerenciasAsync(AutoBuscar.Text, abrirLista: true);
+        }
+
+        private async void AutoBuscar_QuerySubmitted(AutoSuggestBox sender, AutoSuggestBoxQuerySubmittedEventArgs args)
+        {
+            if (args.ChosenSuggestion is SocioSuggestion elegido)
+            {
+                PopulateForm(elegido.Socio);
+                return;
+            }
+
+            await ActualizarSugerenciasAsync(args.QueryText, abrirLista: true);
+        }
+
+        private void AutoBuscar_SuggestionChosen(AutoSuggestBox sender, AutoSuggestBoxSuggestionChosenEventArgs args)
+        {
+            if (args.SelectedItem is SocioSuggestion elegido)
+            {
+                PopulateForm(elegido.Socio);
+            }
+        }
+
+        private async void BtnBuscarPorTag_Click(object sender, RoutedEventArgs e)
+        {
+            if (_esperandoTagParaBuscar)
+            {
+                _esperandoTagParaBuscar = false;
+                TxtBtnBuscarPorTag.Text = "BUSCAR CON TAG";
+                return;
+            }
+
+            if (_doorAccessService == null)
+            {
+                await ShowErrorAsync("Lector no disponible", "El Arduino no está conectado. Conectalo y reiniciá la app para poder buscar con tag.");
+                return;
+            }
+
+            _esperandoTagParaBuscar = true;
+            TxtBtnBuscarPorTag.Text = "ESPERANDO TAG... (TOCAR PARA CANCELAR)";
+        }
+
+        private async Task ActualizarSugerenciasAsync(string query, bool abrirLista = false)
+        {
+            if (!await EnsureServiceReadyAsync()) return;
+
+            query = query?.Trim() ?? "";
+            if (string.IsNullOrWhiteSpace(query))
+            {
+                AutoBuscar.ItemsSource = null;
+                return;
+            }
+
+            try
+            {
+                var resultados = await _socioService!.SearchAsync(query);
+                AutoBuscar.ItemsSource = resultados.Select(s => new SocioSuggestion(s)).ToList();
+
+                if (abrirLista)
+                {
+                    if (resultados.Count == 0)
+                    {
+                        await ShowErrorAsync("Sin resultados", $"No se encontró ningún socio para \"{query}\".");
+                    }
+                    else
+                    {
+                        AutoBuscar.IsSuggestionListOpen = true;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                await ShowErrorAsync("Error al buscar", ex.Message);
+            }
+        }
+
+        private async void AutoHistorial_QuerySubmitted(AutoSuggestBox sender, AutoSuggestBoxQuerySubmittedEventArgs args)
+        {
+            if (args.ChosenSuggestion is SocioSuggestion elegido)
+            {
+                await CargarHistorialAsync(elegido.Socio);
+                return;
+            }
+
+            await ActualizarSugerenciasHistorialAsync(args.QueryText, abrirLista: true);
+        }
+
+        private async void AutoHistorial_SuggestionChosen(AutoSuggestBox sender, AutoSuggestBoxSuggestionChosenEventArgs args)
+        {
+            if (args.SelectedItem is SocioSuggestion elegido)
+            {
+                await CargarHistorialAsync(elegido.Socio);
+            }
+        }
+
+        private async Task ActualizarSugerenciasHistorialAsync(string query, bool abrirLista = false)
+        {
+            if (!await EnsureServiceReadyAsync()) return;
+
+            query = query?.Trim() ?? "";
+            if (string.IsNullOrWhiteSpace(query))
+            {
+                AutoHistorial.ItemsSource = null;
+                return;
+            }
+
+            try
+            {
+                var resultados = await _socioService!.SearchAsync(query);
+                AutoHistorial.ItemsSource = resultados.Select(s => new SocioSuggestion(s)).ToList();
+
+                if (abrirLista)
+                {
+                    if (resultados.Count == 0)
+                    {
+                        await ShowErrorAsync("Sin resultados", $"No se encontró ningún socio para \"{query}\".");
+                    }
+                    else
+                    {
+                        AutoHistorial.IsSuggestionListOpen = true;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                await ShowErrorAsync("Error al buscar", ex.Message);
+            }
+        }
+
+        private async Task CargarHistorialAsync(Socio socio)
+        {
+            TxtHistorialSocio.Text = $"{socio.Nombres} {socio.Apellido} — DNI {socio.Dni}";
+            HistorialRows.Children.Clear();
+
+            if (_pagoService == null)
+            {
+                await ShowErrorAsync("Configuración de Supabase faltante", _configError ?? "No se pudo inicializar la conexión con la base de datos.");
+                return;
+            }
+
+            try
+            {
+                var pagos = await _pagoService.GetHistorialPorDniAsync(socio.Dni);
+                RenderHistorialRows(pagos);
+            }
+            catch (Exception ex)
+            {
+                await ShowErrorAsync("Error al cargar historial", ex.Message);
+            }
+        }
+
+        private void RenderHistorialRows(List<Pago> pagos)
+        {
+            HistorialRows.Children.Clear();
+
+            foreach (var pago in pagos)
+            {
+                var row = new StackPanel { Orientation = Orientation.Horizontal };
+                row.Children.Add(BuildCell(pago.FechaPago.ToString("dd/MM/yyyy"), 180));
+                row.Children.Add(BuildCell(pago.Arancel, 240));
+                row.Children.Add(BuildCell(FormatearMonto(pago.Monto), 160));
+                row.Children.Add(BuildCell(pago.FechaVencimientoNueva?.ToString("dd/MM/yyyy"), 180));
+                HistorialRows.Children.Add(row);
+            }
+        }
+
+        private async Task RefreshGananciasAsync()
+        {
+            if (_pagoService == null)
+            {
+                await ShowErrorAsync("Configuración de Supabase faltante", _configError ?? "No se pudo inicializar la conexión con la base de datos.");
+                return;
+            }
+
+            try
+            {
+                var desde = new DateTime(DateTime.Today.Year, 1, 1);
+                var pagos = await _pagoService.GetPagosDesdeAsync(desde);
+
+                var hoy = pagos.Where(p => p.FechaPago.Date == DateTime.Today).Sum(p => p.Monto);
+                var mes = pagos.Where(p => p.FechaPago.Year == DateTime.Today.Year && p.FechaPago.Month == DateTime.Today.Month).Sum(p => p.Monto);
+                var anio = pagos.Sum(p => p.Monto);
+
+                TxtGananciaHoy.Text = FormatearMonto(hoy);
+                TxtGananciaMes.Text = FormatearMonto(mes);
+                TxtGananciaAnio.Text = FormatearMonto(anio);
+
+                RenderGananciasRows(pagos.OrderByDescending(p => p.FechaPago).Take(50).ToList());
+            }
+            catch (Exception ex)
+            {
+                await ShowErrorAsync("Error al cargar ganancias", ex.Message);
+            }
+        }
+
+        private void RenderGananciasRows(List<Pago> pagos)
+        {
+            GananciasRows.Children.Clear();
+
+            foreach (var pago in pagos)
+            {
+                var row = new StackPanel { Orientation = Orientation.Horizontal };
+                row.Children.Add(BuildCell(pago.FechaPago.ToString("dd/MM/yyyy"), 180));
+                row.Children.Add(BuildCell(pago.SocioNombre, 200));
+                row.Children.Add(BuildCell(pago.Arancel, 240));
+                row.Children.Add(BuildCell(FormatearMonto(pago.Monto), 160));
+                GananciasRows.Children.Add(row);
+            }
+        }
+
+        private async void DpFiltroGanancias_DateChanged(CalendarDatePicker sender, CalendarDatePickerDateChangedEventArgs args)
+        {
+            if (args.NewDate is null) return;
+
+            if (_pagoService == null)
+            {
+                await ShowErrorAsync("Configuración de Supabase faltante", _configError ?? "No se pudo inicializar la conexión con la base de datos.");
+                return;
+            }
+
+            try
+            {
+                var dia = args.NewDate.Value.DateTime;
+                var pagosDelDia = await _pagoService.GetPagosPorDiaAsync(dia);
+                RenderGananciasRows(pagosDelDia);
+                TxtFiltroGananciasTotal.Text = $"Total del {dia:dd/MM/yyyy}: {FormatearMonto(pagosDelDia.Sum(p => p.Monto))} ({pagosDelDia.Count} pago(s))";
+            }
+            catch (Exception ex)
+            {
+                await ShowErrorAsync("Error al filtrar", ex.Message);
+            }
+        }
+
+        private async void BtnQuitarFiltroGanancias_Click(object sender, RoutedEventArgs e)
+        {
+            DpFiltroGanancias.Date = null;
+            TxtFiltroGananciasTotal.Text = "";
+            await RefreshGananciasAsync();
+        }
+
+        private static string FormatearMonto(decimal monto)
+        {
+            return "$" + monto.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("es-AR"));
+        }
+
+        private async Task RefreshPlanesAsync()
+        {
+            if (_planService == null) return;
+
+            try
+            {
+                var planes = await _planService.GetAllAsync();
+                var seleccionadoAntes = (CmbArancel.SelectedItem as ComboBoxItem)?.Content?.ToString();
+
+                CmbArancel.Items.Clear();
+                foreach (var plan in planes)
+                {
+                    CmbArancel.Items.Add(new ComboBoxItem
+                    {
+                        Content = $"{plan.Nombre} ({FormatearMonto(plan.Precio)})",
+                        Tag = plan,
+                    });
+                }
+
+                if (seleccionadoAntes != null)
+                {
+                    CmbArancel.SelectedItem = CmbArancel.Items
+                        .OfType<ComboBoxItem>()
+                        .FirstOrDefault(item => string.Equals(item.Content?.ToString(), seleccionadoAntes, StringComparison.Ordinal));
+                }
+            }
+            catch (Exception ex)
+            {
+                await ShowErrorAsync("Error al cargar planes", ex.Message);
+            }
+        }
+
+        private async void BtnEliminarPlan_Click(object sender, RoutedEventArgs e)
+        {
+            var plan = (CmbArancel.SelectedItem as ComboBoxItem)?.Tag as Plan;
+            if (plan == null)
+            {
+                await ShowErrorAsync("Nada seleccionado", "Elegí un plan del combo para poder eliminarlo.");
+                return;
+            }
+
+            if (_planService == null) return;
+
+            var confirmado = await ConfirmAsync(
+                "Eliminar plan",
+                $"¿Eliminar el plan \"{plan.Nombre}\"? Esto no afecta a los socios que ya lo tengan cargado, solo deja de estar disponible para altas o pagos nuevos.",
+                "Eliminar");
+            if (!confirmado) return;
+
+            try
+            {
+                await _planService.DeleteAsync(plan.Id!.Value);
+                await RefreshPlanesAsync();
+            }
+            catch (Exception ex)
+            {
+                await ShowErrorAsync("Error al eliminar plan", ex.Message);
+            }
+        }
+
+        private async void BtnAgregarPlan_Click(object sender, RoutedEventArgs e)
+        {
+            var nombre = TxtNuevoPlanNombre.Text.Trim();
+            var precioTexto = TxtNuevoPlanPrecio.Text.Trim();
+
+            if (string.IsNullOrWhiteSpace(nombre) || !decimal.TryParse(precioTexto, out var precio) || precio <= 0)
+            {
+                await ShowErrorAsync("Datos incompletos", "Completá el nombre y un precio válido (solo números) para el plan nuevo.");
+                return;
+            }
+
+            if (_planService == null) return;
+
+            try
+            {
+                await _planService.CreateAsync(new Plan { Nombre = nombre, Precio = precio });
+                TxtNuevoPlanNombre.Text = "";
+                TxtNuevoPlanPrecio.Text = "";
+                await RefreshPlanesAsync();
+            }
+            catch (Exception ex)
+            {
+                await ShowErrorAsync("Error al agregar plan", ex.Message);
+            }
+        }
+
+        private sealed class SocioSuggestion
+        {
+            public Socio Socio { get; }
+            private string Display { get; }
+
+            public SocioSuggestion(Socio socio)
+            {
+                Socio = socio;
+                Display = $"{socio.Dni} — {socio.Nombres} {socio.Apellido}";
+            }
+
+            public override string ToString() => Display;
+        }
+
+        private async void BtnCargarConTag_Click(object sender, RoutedEventArgs e)
+        {
+            if (_esperandoTagParaFormulario)
+            {
+                _esperandoTagParaFormulario = false;
+                TxtBtnCargarConTag.Text = "CARGAR CON TAG";
+                return;
+            }
+
+            if (_doorAccessService == null)
+            {
+                await ShowErrorAsync("Lector no disponible", "El Arduino no está conectado. Conectalo y reiniciá la app para poder cargar un tag.");
+                return;
+            }
+
+            _esperandoTagParaFormulario = true;
+            TxtBtnCargarConTag.Text = "ESPERANDO TAG... (TOCAR PARA CANCELAR)";
+        }
+
+        private async void DoorAccessService_TagScanned(string tagId)
+        {
+            if (_esperandoTagParaFormulario)
+            {
+                _esperandoTagParaFormulario = false;
+                TxtBtnCargarConTag.Text = "CARGAR CON TAG";
+                TxtTag.Text = tagId;
+                return;
+            }
+
+            if (_esperandoTagParaBuscar)
+            {
+                _esperandoTagParaBuscar = false;
+                TxtBtnBuscarPorTag.Text = "BUSCAR CON TAG";
+
+                if (_socioService == null)
+                {
+                    await ShowErrorAsync("Configuración de Supabase faltante", _configError ?? "No se pudo inicializar la conexión con la base de datos.");
+                    return;
+                }
+
+                try
+                {
+                    var encontrado = await _socioService.GetByTagAsync(tagId);
+                    if (encontrado == null)
+                    {
+                        await ShowErrorAsync("Sin resultados", $"No se encontró ningún socio con el tag \"{tagId}\".");
+                        return;
+                    }
+                    PopulateForm(encontrado);
+                }
+                catch (Exception ex)
+                {
+                    await ShowErrorAsync("Error al buscar", ex.Message);
+                }
+                return;
+            }
+
+            Socio? socio = null;
+
+            try
+            {
+                if (_socioService == null)
+                {
+                    await _doorAccessService!.SendDenyAsync();
+                    _accessDisplayWindow?.MostrarResultado(false, "", "Error de configuración");
+                    await MostrarAccesoAsync(concedido: false, socio: null);
+                    return;
+                }
+
+                socio = await _socioService.GetByTagAsync(tagId);
+                var alDia = socio?.FechaVencimiento.HasValue == true && socio.FechaVencimiento.Value.Date >= DateTime.Today;
+
+                if (alDia)
+                {
+                    await _doorAccessService!.SendOpenAsync();
+                }
+                else
+                {
+                    await _doorAccessService!.SendDenyAsync();
+                }
+
+                var nombreCompleto = socio == null ? "" : $"{socio.Nombres} {socio.Apellido}";
+                var subtitulo = socio == null ? "Tag no registrado" : alDia ? "" : "Cuota vencida";
+                _accessDisplayWindow?.MostrarResultado(alDia, nombreCompleto, subtitulo);
+
+                await MostrarAccesoAsync(concedido: alDia, socio);
+            }
+            catch (Exception)
+            {
+                // Ante cualquier falla (Supabase caído, error de red, etc.) la puerta se
+                // mantiene cerrada — nunca se abre "por las dudas".
+                try { await _doorAccessService!.SendDenyAsync(); } catch { }
+            }
+        }
+
+        private async Task MostrarAccesoAsync(bool concedido, Socio? socio)
+        {
+            var titulo = concedido ? "Acceso concedido" : "Acceso denegado";
+            string mensaje;
+
+            if (socio == null)
+            {
+                mensaje = "Tag no registrado.";
+            }
+            else if (concedido)
+            {
+                mensaje = $"{socio.Nombres} {socio.Apellido}";
+            }
+            else
+            {
+                mensaje = $"{socio.Nombres} {socio.Apellido} — cuota vencida.";
+            }
+
+            await MostrarDialogoAsync(titulo, mensaje);
+        }
+
+        private void BtnLimpiarFormulario_Click(object sender, RoutedEventArgs e)
+        {
+            ClearForm();
+        }
+
+        private async void BtnActualizarPago_Click(object sender, RoutedEventArgs e)
+        {
+            if (!await EnsureServiceReadyAsync()) return;
+
+            var dni = _dniCargado ?? TxtDni.Text.Trim();
+            if (string.IsNullOrWhiteSpace(dni))
+            {
+                await ShowErrorAsync("Falta el DNI", "Buscá o cargá un socio antes de actualizar el pago.");
+                return;
+            }
+
+            var arancel = (CmbArancel.SelectedItem as ComboBoxItem)?.Content?.ToString();
+            if (string.IsNullOrWhiteSpace(arancel))
+            {
+                await ShowErrorAsync("Falta el plan", "Seleccioná el Plan / Arancel antes de actualizar el pago.");
+                return;
+            }
+
+            var nuevoVencimiento = DateTime.Today.AddMonths(1);
+
+            var confirmado = await ConfirmAsync(
+                "Actualizar pago",
+                $"¿Confirmás el pago de {arancel}? El vencimiento va a quedar en {nuevoVencimiento:dd/MM/yyyy}.",
+                "Confirmar pago");
+            if (!confirmado) return;
+
+            try
+            {
+                await _socioService!.UpdateVencimientoAsync(dni, nuevoVencimiento, arancel);
+                DpVencimiento.Date = new DateTimeOffset(nuevoVencimiento);
+
+                await RegistrarPagoSiCorrespondeAsync(new Socio
+                {
+                    Dni = dni,
+                    Nombres = TxtNombres.Text.Trim(),
+                    Apellido = TxtApellido.Text.Trim(),
+                    Arancel = arancel,
+                    FechaVencimiento = nuevoVencimiento,
+                });
+
+                if (TabSocios.IsChecked == true)
+                {
+                    await RefreshSociosAsync();
+                }
+            }
+            catch (Exception ex)
+            {
+                await ShowErrorAsync("Error al actualizar el pago", ex.Message);
+            }
+        }
+
+        private void AbrirPantallaAcceso()
+        {
+            if (_accessDisplayWindow != null)
+            {
+                _accessDisplayWindow.Activate();
+                return;
+            }
+
+            try
+            {
+                _accessDisplayWindow = new AccessDisplayWindow();
+                _accessDisplayWindow.Closed += (_, _) => _accessDisplayWindow = null;
+                _accessDisplayWindow.Activate();
+                _accessDisplayWindow.MostrarIdle();
+            }
+            catch
+            {
+                // Sin segundo monitor disponible u otro problema al crear la ventana:
+                // seguimos sin la pantalla de acceso, no debe romper el resto de la app.
+                _accessDisplayWindow = null;
+            }
+        }
+
+        private void BtnAbrirPantallaAcceso_Click(object sender, RoutedEventArgs e)
+        {
+            AbrirPantallaAcceso();
+        }
+
+        private async void BtnProbarAccesoConcedido_Click(object sender, RoutedEventArgs e)
+        {
+            if (_accessDisplayWindow == null)
+            {
+                await ShowErrorAsync("Pantalla no disponible", "No se pudo crear la ventana de acceso (¿hay un segundo monitor conectado?).");
+                return;
+            }
+
+            var nombre = string.IsNullOrWhiteSpace(TxtNombres.Text) ? "Socio de Prueba" : $"{TxtNombres.Text} {TxtApellido.Text}".Trim();
+            _accessDisplayWindow.MostrarResultado(true, nombre, "");
+        }
+
+        private async void BtnProbarAccesoDenegado_Click(object sender, RoutedEventArgs e)
+        {
+            if (_accessDisplayWindow == null)
+            {
+                await ShowErrorAsync("Pantalla no disponible", "No se pudo crear la ventana de acceso (¿hay un segundo monitor conectado?).");
+                return;
+            }
+
+            var nombre = string.IsNullOrWhiteSpace(TxtNombres.Text) ? "Socio de Prueba" : $"{TxtNombres.Text} {TxtApellido.Text}".Trim();
+            _accessDisplayWindow.MostrarResultado(false, nombre, "Cuota vencida");
+        }
+
+        private async void BtnExportarSocios_Click(object sender, RoutedEventArgs e)
+        {
+            if (!await EnsureServiceReadyAsync()) return;
+
+            try
+            {
+                var socios = await _socioService!.GetAllAsync();
+
+                var picker = new FileSavePicker();
+                InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(this));
+                picker.SuggestedFileName = $"socios_{DateTime.Today:yyyy-MM-dd}";
+                picker.FileTypeChoices.Add("CSV", new List<string> { ".csv" });
+
+                var file = await picker.PickSaveFileAsync();
+                if (file == null) return;
+
+                File.WriteAllText(file.Path, ConstruirCsv(socios), new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+
+                await ShowExitoAsync($"Se exportaron {socios.Count} socios a \"{file.Name}\".");
+            }
+            catch (Exception ex)
+            {
+                await ShowErrorAsync("Error al exportar", ex.Message);
+            }
+        }
+
+        private static string ConstruirCsv(List<Socio> socios)
+        {
+            var sb = new StringBuilder();
+            sb.AppendLine("DNI,Nombres,Apellido,FechaNacimiento,Telefono,ContactoEmergenciaNombre,ContactoEmergenciaTelefono,Tag,Actividad,FechaVencimiento,Arancel");
+
+            foreach (var s in socios)
+            {
+                sb.AppendLine(string.Join(",",
+                    CsvEscape(s.Dni),
+                    CsvEscape(s.Nombres),
+                    CsvEscape(s.Apellido),
+                    CsvEscape(s.FechaNacimiento?.ToString("dd/MM/yyyy")),
+                    CsvEscape(s.Telefono),
+                    CsvEscape(s.ContactoEmergenciaNombre),
+                    CsvEscape(s.ContactoEmergenciaTelefono),
+                    CsvEscape(s.Tag),
+                    CsvEscape(s.Actividad),
+                    CsvEscape(s.FechaVencimiento?.ToString("dd/MM/yyyy")),
+                    CsvEscape(s.Arancel)));
+            }
+
+            return sb.ToString();
+        }
+
+        private static string CsvEscape(string? valor)
+        {
+            valor ??= "";
+            if (valor.Contains(',') || valor.Contains('"') || valor.Contains('\n'))
+            {
+                valor = "\"" + valor.Replace("\"", "\"\"") + "\"";
+            }
+            return valor;
+        }
+    }
+}

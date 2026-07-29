@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "Godzilla Gym (Package)": {
+      "commandName": "MsixPackage"
+    },
+    "Godzilla Gym (Unpackaged)": {
+      "commandName": "Project"
+    }
+  }
+}

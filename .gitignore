@@ -1,0 +1,9 @@
+## .NET / Visual Studio
+bin/
+obj/
+*.user
+.vs/
+
+## Credenciales locales (no deben subirse al repo)
+Services/supabase.settings.json
+Services/door.settings.json
