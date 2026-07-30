@@ -223,7 +223,7 @@
                                     CornerRadius="{TemplateBinding CornerRadius}"
                                     Padding="{TemplateBinding Padding}">
                                 <StackPanel Orientation="Horizontal" Spacing="11">
-                                    <FontIcon x:Name="Icon" Glyph="{TemplateBinding Tag}" FontFamily="Segoe Fluent Icons" FontSize="15" Foreground="{TemplateBinding Foreground}" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="Icon" Text="{TemplateBinding Tag}" FontSize="15" Foreground="{TemplateBinding Foreground}" VerticalAlignment="Center" />
                                     <ContentPresenter x:Name="ContentPresenter"
                                                        Content="{TemplateBinding Content}"
                                                        Foreground="{TemplateBinding Foreground}"

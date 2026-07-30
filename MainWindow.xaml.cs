@@ -49,6 +49,7 @@ namespace Godzilla_Gym
         private readonly DoorAccessService? _doorAccessService;
         private bool _esperandoTagParaFormulario;
         private bool _esperandoTagParaBuscar;
+        private List<Socio> _sociosCache = new();
 
         private AccessDisplayWindow? _accessDisplayWindow;
 
@@ -59,14 +60,14 @@ namespace Godzilla_Gym
             var windowHandle = WindowNative.GetWindowHandle(this);
             var windowId = Win32Interop.GetWindowIdFromWindow(windowHandle);
             _appWindow = AppWindow.GetFromWindowId(windowId);
-            _appWindow.Resize(new SizeInt32(1150, 1060)); // tamaño inicial cómodo; la ventana es redimensionable y el contenido escala solo
+            _appWindow.Resize(new SizeInt32(1280, 720)); // tamaño inicial cómodo; la ventana es redimensionable y el contenido escala solo
 
             if (_appWindow.Presenter is OverlappedPresenter presenter)
             {
                 presenter.IsResizable = true;
                 presenter.IsMaximizable = true;
-                presenter.PreferredMinimumWidth = 900;
-                presenter.PreferredMinimumHeight = 700;
+                presenter.PreferredMinimumWidth = 1280;
+                presenter.PreferredMinimumHeight = 720;
             }
 
             SetWindowIcon(windowHandle);
@@ -120,6 +121,7 @@ namespace Godzilla_Gym
             BtnActualizarPago.Click += BtnActualizarPago_Click;
             BtnProbarAccesoConcedido.Click += BtnProbarAccesoConcedido_Click;
             BtnProbarAccesoDenegado.Click += BtnProbarAccesoDenegado_Click;
+            BtnProbarCartelAcceso.Click += BtnProbarCartelAcceso_Click;
             BtnAbrirPantallaAcceso.Click += BtnAbrirPantallaAcceso_Click;
             DpFiltroGanancias.DateChanged += DpFiltroGanancias_DateChanged;
             BtnQuitarFiltroGanancias.Click += BtnQuitarFiltroGanancias_Click;
@@ -210,6 +212,17 @@ namespace Godzilla_Gym
             args.Cancel = args.NewText.Any(c => !char.IsDigit(c) && c != '+' && c != '-' && c != ' ' && c != '(' && c != ')');
         }
 
+        private void TxtMayusculas_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            var box = (TextBox)sender;
+            var mayuscula = box.Text.ToUpperInvariant();
+            if (box.Text == mayuscula) return;
+
+            var seleccion = box.SelectionStart;
+            box.Text = mayuscula;
+            box.SelectionStart = seleccion;
+        }
+
         private async Task<bool> EnsureServiceReadyAsync()
         {
             if (_socioService != null) return true;
@@ -241,6 +254,43 @@ namespace Godzilla_Gym
                     XamlRoot = Content.XamlRoot,
                 };
                 await dialog.ShowAsync();
+            }
+            finally
+            {
+                _dialogoSemaphore.Release();
+            }
+        }
+
+        private async Task MostrarCartelAccesoAsync(string titulo, string mensaje)
+        {
+            // A diferencia de MostrarDialogoAsync, este cartel es solo para el aviso de
+            // acceso (tag no registrado / cuota vencida / concedido): se cierra solo a
+            // los 3 segundos si nadie apretó "Cerrar" antes.
+            await _dialogoSemaphore.WaitAsync();
+            try
+            {
+                var dialog = new ContentDialog
+                {
+                    Title = titulo,
+                    Content = mensaje,
+                    CloseButtonText = "Cerrar",
+                    XamlRoot = Content.XamlRoot,
+                };
+
+                var timer = DispatcherQueue.CreateTimer();
+                timer.Interval = TimeSpan.FromSeconds(3);
+                timer.IsRepeating = false;
+                timer.Tick += (_, _) => dialog.Hide();
+                timer.Start();
+
+                try
+                {
+                    await dialog.ShowAsync();
+                }
+                finally
+                {
+                    timer.Stop();
+                }
             }
             finally
             {
@@ -334,12 +384,12 @@ namespace Godzilla_Gym
 
             try
             {
-                var socios = await _socioService!.GetAllAsync();
-                RenderSociosRows(socios);
+                _sociosCache = await _socioService!.GetAllAsync();
+                AplicarFiltroSocios();
 
-                var vencidos = socios.Count(s => !s.FechaVencimiento.HasValue || s.FechaVencimiento.Value.Date < DateTime.Today);
-                TxtKpiTotalSocios.Text = socios.Count.ToString();
-                TxtKpiAlDia.Text = (socios.Count - vencidos).ToString();
+                var vencidos = _sociosCache.Count(s => !s.FechaVencimiento.HasValue || s.FechaVencimiento.Value.Date < DateTime.Today);
+                TxtKpiTotalSocios.Text = _sociosCache.Count.ToString();
+                TxtKpiAlDia.Text = (_sociosCache.Count - vencidos).ToString();
                 TxtKpiVencidos.Text = vencidos.ToString();
             }
             catch (Exception ex)
@@ -348,8 +398,37 @@ namespace Godzilla_Gym
             }
         }
 
+        private void AplicarFiltroSocios()
+        {
+            // Evitar ejecución si los controles aún no están inicializados
+            if (SociosRows == null || FiltroSociosActivos == null || FiltroSociosNoActivos == null)
+                return;
+
+            IEnumerable<Socio> filtrados = _sociosCache;
+
+            if (FiltroSociosActivos?.IsChecked == true)
+            {
+                filtrados = _sociosCache.Where(s => s.FechaVencimiento.HasValue && s.FechaVencimiento.Value.Date >= DateTime.Today);
+            }
+            else if (FiltroSociosNoActivos?.IsChecked == true)
+            {
+                filtrados = _sociosCache.Where(s => !s.FechaVencimiento.HasValue || s.FechaVencimiento.Value.Date < DateTime.Today);
+            }
+
+            RenderSociosRows(filtrados.ToList());
+        }
+
+        private void FiltroSocios_Checked(object sender, RoutedEventArgs e)
+        {
+            AplicarFiltroSocios();
+        }
+
+
         private void RenderSociosRows(List<Socio> socios)
         {
+            if (SociosRows == null)
+                return;
+
             SociosRows.Children.Clear();
 
             foreach (var socio in socios)
@@ -466,7 +545,7 @@ namespace Godzilla_Gym
                 Background = new SolidColorBrush(Colors.Transparent),
                 BorderThickness = new Thickness(0),
                 CornerRadius = new CornerRadius(7),
-                Content = new FontIcon { Glyph = "", FontFamily = new FontFamily("Segoe Fluent Icons"), FontSize = 13 },
+                Content = new TextBlock { Text = "🖋️", FontSize = 13 },
             };
             boton.Click += (_, _) =>
             {
@@ -596,7 +675,7 @@ namespace Godzilla_Gym
                     SocioNombre = $"{socio.Nombres} {socio.Apellido}",
                     Arancel = socio.Arancel,
                     Monto = planSeleccionado.Precio,
-                    FechaPago = DateTime.Today,
+                    FechaPago = DateTime.Now,
                     FechaVencimientoNueva = socio.FechaVencimiento,
                 });
             }
@@ -829,7 +908,7 @@ namespace Godzilla_Gym
             foreach (var pago in pagos)
             {
                 var row = new StackPanel { Orientation = Orientation.Horizontal };
-                row.Children.Add(BuildCell(pago.FechaPago.ToString("dd/MM/yyyy"), 190));
+                row.Children.Add(BuildCell(pago.FechaPago.ToString("dd/MM/yyyy HH:mm"), 230));
                 row.Children.Add(BuildCell(pago.Arancel, 250));
                 row.Children.Add(BuildCell(FormatearMonto(pago.Monto), 170));
                 row.Children.Add(BuildCell(pago.FechaVencimientoNueva?.ToString("dd/MM/yyyy"), 200));
@@ -873,7 +952,7 @@ namespace Godzilla_Gym
             foreach (var pago in pagos)
             {
                 var row = new StackPanel { Orientation = Orientation.Horizontal };
-                row.Children.Add(BuildCell(pago.FechaPago.ToString("dd/MM/yyyy"), 190));
+                row.Children.Add(BuildCell(pago.FechaPago.ToString("dd/MM/yyyy HH:mm"), 230));
                 row.Children.Add(BuildCell(pago.SocioNombre, 210));
                 row.Children.Add(BuildCell(pago.Arancel, 250));
                 row.Children.Add(BuildCell(FormatearMonto(pago.Monto), 170));
@@ -1129,7 +1208,12 @@ namespace Godzilla_Gym
                 mensaje = $"{socio.Nombres} {socio.Apellido} — cuota vencida.";
             }
 
-            await MostrarDialogoAsync(titulo, mensaje);
+            await MostrarCartelAccesoAsync(titulo, mensaje);
+        }
+
+        private async void BtnProbarCartelAcceso_Click(object sender, RoutedEventArgs e)
+        {
+            await MostrarAccesoAsync(concedido: false, socio: null);
         }
 
         private void BtnLimpiarFormulario_Click(object sender, RoutedEventArgs e)
@@ -1145,6 +1229,12 @@ namespace Godzilla_Gym
             if (string.IsNullOrWhiteSpace(dni))
             {
                 await ShowErrorAsync("Falta el DNI", "Buscá o cargá un socio antes de actualizar el pago.");
+                return;
+            }
+
+            if (await _socioService!.GetByDniAsync(dni) is null)
+            {
+                await ShowErrorAsync("Socio no registrado", "No hay ningún socio registrado con ese DNI. Buscá o dá de alta al socio antes de actualizar el pago.");
                 return;
             }
 
@@ -1201,6 +1291,7 @@ namespace Godzilla_Gym
                 _accessDisplayWindow = new AccessDisplayWindow();
                 _accessDisplayWindow.Closed += (_, _) => _accessDisplayWindow = null;
                 _accessDisplayWindow.Activate();
+                _accessDisplayWindow.PosicionarEnSegundoMonitor();
                 _accessDisplayWindow.MostrarIdle();
             }
             catch

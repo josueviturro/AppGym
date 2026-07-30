@@ -27,11 +27,17 @@ namespace Godzilla_Gym
         private static readonly Color ColorIdle = Color.FromArgb(255, 20, 20, 24);
         private static readonly Color ColorConcedido = Color.FromArgb(255, 20, 130, 60);
         private static readonly Color ColorDenegado = Color.FromArgb(255, 170, 30, 30);
+        private static readonly SolidColorBrush BrushConcedido = new(Color.FromArgb(255, 16, 185, 129));
+        private static readonly SolidColorBrush BrushDenegado = new(Color.FromArgb(255, 239, 68, 68));
 
         private readonly AppWindow _appWindow;
         private readonly DispatcherQueue _dispatcherQueue;
         private readonly bool _hayVideoIdle;
         private bool _videoListo;
+        private readonly bool _hayVideoConcedido;
+        private bool _videoConcedidoListo;
+        private readonly bool _hayVideoDenegado;
+        private bool _videoDenegadoListo;
         private DispatcherQueueTimer? _timerVolverAIdle;
 
         public AccessDisplayWindow()
@@ -73,6 +79,40 @@ namespace Godzilla_Gym
                     }
                 };
             }
+
+            var rutaConcedido = Path.Combine(AppContext.BaseDirectory, "Assets", "acceso-concedido.mp4");
+            _hayVideoConcedido = File.Exists(rutaConcedido);
+            if (_hayVideoConcedido)
+            {
+                VideoConcedido.Loaded += (_, _) =>
+                {
+                    VideoConcedido.Source = MediaSource.CreateFromUri(new Uri(rutaConcedido));
+                    VideoConcedido.AutoPlay = false;
+                    if (VideoConcedido.MediaPlayer != null)
+                    {
+                        // Se reproduce una sola vez y se queda en el último cuadro hasta
+                        // que MostrarIdle() lo oculte de nuevo.
+                        VideoConcedido.MediaPlayer.IsLoopingEnabled = false;
+                        _videoConcedidoListo = true;
+                    }
+                };
+            }
+
+            var rutaDenegado = Path.Combine(AppContext.BaseDirectory, "Assets", "acceso-denegado.mp4");
+            _hayVideoDenegado = File.Exists(rutaDenegado);
+            if (_hayVideoDenegado)
+            {
+                VideoDenegado.Loaded += (_, _) =>
+                {
+                    VideoDenegado.Source = MediaSource.CreateFromUri(new Uri(rutaDenegado));
+                    VideoDenegado.AutoPlay = false;
+                    if (VideoDenegado.MediaPlayer != null)
+                    {
+                        VideoDenegado.MediaPlayer.IsLoopingEnabled = false;
+                        _videoDenegadoListo = true;
+                    }
+                };
+            }
         }
 
         private void SetWindowIcon(IntPtr windowHandle)
@@ -95,29 +135,46 @@ namespace Godzilla_Gym
 
         public void PosicionarEnSegundoMonitor()
         {
-            var areas = DisplayArea.FindAll();
-
-            var actual = DisplayArea.GetFromWindowId(
-                Win32Interop.GetWindowIdFromWindow(WindowNative.GetWindowHandle(this)),
-                DisplayAreaFallback.Primary);
-
-            var diagnostico = $"Monitores detectados: {areas.Count}\n" +
-                string.Join("\n", areas.Select(a =>
-                    $"  DisplayId {a.DisplayId.Value}: {a.OuterBounds.Width}x{a.OuterBounds.Height} en ({a.OuterBounds.X},{a.OuterBounds.Y}){(a.DisplayId.Value == actual.DisplayId.Value ? "  <- ventana actual" : "")}"));
-            TxtDiagnostico.Text = diagnostico;
-
-            if (areas.Count < 2) return;
-
-            var otra = areas.FirstOrDefault(a => a.DisplayId.Value != actual.DisplayId.Value) ?? areas[0];
-
-            _appWindow.Move(new PointInt32(otra.OuterBounds.X, otra.OuterBounds.Y));
-            _appWindow.Resize(new SizeInt32(otra.OuterBounds.Width, otra.OuterBounds.Height));
-
-            if (_appWindow.Presenter is OverlappedPresenter presenter)
+            try
             {
-                presenter.SetBorderAndTitleBar(false, false);
-                presenter.IsResizable = false;
-                presenter.IsMaximizable = false;
+                var areas = DisplayArea.FindAll();
+
+                var actual = DisplayArea.GetFromWindowId(
+                    Win32Interop.GetWindowIdFromWindow(WindowNative.GetWindowHandle(this)),
+                    DisplayAreaFallback.Primary);
+
+                // OJO: no usar LINQ/foreach sobre "areas" — enumerar este IReadOnlyList
+                // proyectado por WinRT tira InvalidCastException en tiempo de ejecución
+                // (bug conocido de CsWinRT). Acceder por índice lo evita.
+                DisplayArea? otraArea = null;
+                for (int i = 0; i < areas.Count; i++)
+                {
+                    var a = areas[i];
+                    if (a.DisplayId.Value != actual.DisplayId.Value)
+                    {
+                        otraArea = a;
+                        break;
+                    }
+                }
+
+                // Si hay un segundo monitor, la pantalla de acceso se muda ahí; si no,
+                // ocupa toda la pantalla del único monitor disponible (antes se quedaba
+                // con el tamaño chico por defecto de la ventana y el video no llenaba nada).
+                var destino = areas.Count >= 2 ? (otraArea ?? areas[0]) : actual;
+
+                _appWindow.Move(new PointInt32(destino.OuterBounds.X, destino.OuterBounds.Y));
+                _appWindow.Resize(new SizeInt32(destino.OuterBounds.Width, destino.OuterBounds.Height));
+
+                if (_appWindow.Presenter is OverlappedPresenter presenter)
+                {
+                    presenter.SetBorderAndTitleBar(false, false);
+                    presenter.IsResizable = false;
+                    presenter.IsMaximizable = false;
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine("Error en PosicionarEnSegundoMonitor: " + ex);
             }
         }
 
@@ -129,9 +186,20 @@ namespace Godzilla_Gym
                 ContenidoResultado.Visibility = Visibility.Collapsed;
 
                 RootGrid.Background = new SolidColorBrush(ColorIdle);
-                IconoResultado.Glyph = "";
+                IconoResultado.Text = "";
                 TextoResultado.Text = "";
                 TextoSubtitulo.Text = "Acercá tu tag";
+
+                if (_hayVideoConcedido && _videoConcedidoListo)
+                {
+                    VideoConcedido.MediaPlayer.Pause();
+                    VideoConcedido.Visibility = Visibility.Collapsed;
+                }
+                if (_hayVideoDenegado && _videoDenegadoListo)
+                {
+                    VideoDenegado.MediaPlayer.Pause();
+                    VideoDenegado.Visibility = Visibility.Collapsed;
+                }
 
                 if (_hayVideoIdle && _videoListo)
                 {
@@ -150,13 +218,41 @@ namespace Godzilla_Gym
                     VideoIdle.MediaPlayer.Pause();
                     VideoIdle.Visibility = Visibility.Collapsed;
                 }
+
+                var videoDeResultado = concedido
+                    ? (_hayVideoConcedido && _videoConcedidoListo ? VideoConcedido : null)
+                    : (_hayVideoDenegado && _videoDenegadoListo ? VideoDenegado : null);
+                var otroVideoResultado = concedido ? VideoDenegado : VideoConcedido;
+
+                otroVideoResultado.Visibility = Visibility.Collapsed;
+                if (otroVideoResultado.MediaPlayer != null)
+                {
+                    otroVideoResultado.MediaPlayer.Pause();
+                }
+
                 ContenidoResultado.Visibility = Visibility.Visible;
                 RootGrid.Background = new SolidColorBrush(concedido ? ColorConcedido : ColorDenegado);
-                IconoResultado.Glyph = concedido ? "" : "";
+
+                // Si hay video para este resultado, reemplaza al ícono animado — el
+                // texto (nombre, bienvenida/motivo, subtítulo) se mantiene arriba del video.
+                IconoResultado.Visibility = videoDeResultado == null ? Visibility.Visible : Visibility.Collapsed;
+                IconoResultado.Text = concedido ? "✅" : "❌";
+
+                var colorResultado = concedido ? BrushConcedido : BrushDenegado;
+                TextoResultado.Foreground = colorResultado;
+                TextoSubtitulo.Foreground = colorResultado;
+
                 TextoResultado.Text = concedido
                     ? (string.IsNullOrWhiteSpace(nombre) ? "BIENVENIDO/A" : $"BIENVENIDO/A\n{nombre}")
                     : "ACCESO DENEGADO";
                 TextoSubtitulo.Text = subtitulo;
+
+                if (videoDeResultado != null)
+                {
+                    videoDeResultado.MediaPlayer.PlaybackSession.Position = TimeSpan.Zero;
+                    videoDeResultado.Visibility = Visibility.Visible;
+                    videoDeResultado.MediaPlayer.Play();
+                }
 
                 EntradaStoryboard.Begin();
 

@@ -56,6 +56,15 @@ namespace Godzilla_Gym
             return results.Count > 0 ? results[0] : null;
         }
 
+        public async Task<Socio> GetByDniAsync(string dni)
+        {
+            var d = Uri.EscapeDataString(dni ?? string.Empty);
+            var response = await _http.GetAsync($"socios?dni=eq.{d}&select=*");
+            response.EnsureSuccessStatusCode();
+            var results = await response.Content.ReadFromJsonAsync<List<Socio>>(JsonOptions) ?? new List<Socio>();
+            return results.Count > 0 ? results[0] : null;
+        }
+
         public async Task CreateAsync(Socio socio)
         {
             var content = new StringContent(JsonSerializer.Serialize(socio, JsonOptions), Encoding.UTF8, "application/json");
