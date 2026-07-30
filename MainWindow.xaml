@@ -310,8 +310,8 @@
                                     <TextBox x:Name="TxtActividad" PlaceholderText="Ej: Musculación Libre" BeforeTextChanging="TxtSoloLetras_BeforeTextChanging" TextChanged="TxtMayusculas_TextChanged" />
                                 </StackPanel>
                                 <StackPanel>
-                                    <TextBlock Text="VENCIMIENTO (AUTOMÁTICO)" Style="{StaticResource FieldLabelStyle}" TextWrapping="NoWrap" />
-                                    <CalendarDatePicker x:Name="DpVencimiento" PlaceholderText="Se calcula solo" HorizontalAlignment="Stretch" DateFormat="{}{day.integer(2)}/{month.integer(2)}/{year.full}" IsEnabled="False" />
+                                    <TextBlock Text="VENCIMIENTO" Style="{StaticResource FieldLabelStyle}" TextWrapping="NoWrap" />
+                                    <CalendarDatePicker x:Name="DpVencimiento" PlaceholderText="Auto: hoy + 1 mes" HorizontalAlignment="Stretch" DateFormat="{}{day.integer(2)}/{month.integer(2)}/{year.full}" />
                                 </StackPanel>
                             </StackPanel>
 

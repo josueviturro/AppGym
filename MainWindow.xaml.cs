@@ -632,7 +632,7 @@ namespace Godzilla_Gym
                 return;
             }
 
-            socio.FechaVencimiento = DateTime.Today.AddMonths(1);
+            socio.FechaVencimiento ??= DateTime.Today.AddMonths(1);
             socio.FechaAlta = DateTime.Today;
 
             try
@@ -1232,7 +1232,8 @@ namespace Godzilla_Gym
                 return;
             }
 
-            if (await _socioService!.GetByDniAsync(dni) is null)
+            var socioActual = await _socioService!.GetByDniAsync(dni);
+            if (socioActual is null)
             {
                 await ShowErrorAsync("Socio no registrado", "No hay ningún socio registrado con ese DNI. Buscá o dá de alta al socio antes de actualizar el pago.");
                 return;
@@ -1245,7 +1246,10 @@ namespace Godzilla_Gym
                 return;
             }
 
-            var nuevoVencimiento = DateTime.Today.AddMonths(1);
+            var vencimientoManual = DpVencimiento.Date?.DateTime.Date;
+            var nuevoVencimiento = (vencimientoManual.HasValue && vencimientoManual.Value != socioActual.FechaVencimiento?.Date)
+                ? vencimientoManual.Value
+                : DateTime.Today.AddMonths(1);
 
             var confirmado = await ConfirmAsync(
                 "Actualizar pago",
