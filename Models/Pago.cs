@@ -11,5 +11,6 @@ namespace Godzilla_Gym
         public decimal Monto { get; set; }
         public DateTime FechaPago { get; set; }
         public DateTime? FechaVencimientoNueva { get; set; }
+        public bool Transferencia { get; set; }
     }
 }

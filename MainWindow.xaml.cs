@@ -43,7 +43,10 @@ namespace Godzilla_Gym
         private readonly SocioService? _socioService;
         private readonly PagoService? _pagoService;
         private readonly PlanService? _planService;
+        private readonly ProductoService? _productoService;
+        private readonly MercadoPagoService? _mercadoPagoService;
         private readonly string? _configError;
+        private string? _mercadoPagoError;
         private string? _dniCargado;
 
         private readonly DoorAccessService? _doorAccessService;
@@ -77,10 +80,22 @@ namespace Godzilla_Gym
                 _socioService = new SocioService();
                 _pagoService = new PagoService();
                 _planService = new PlanService();
+                _productoService = new ProductoService();
             }
             catch (Exception ex)
             {
                 _configError = ex.Message;
+            }
+
+            try
+            {
+                _mercadoPagoService = new MercadoPagoService();
+            }
+            catch (Exception ex)
+            {
+                // Sin Services/mercadopago.settings.json el cobro con QR queda inactivo,
+                // pero el resto de la app (efectivo, socios, etc.) sigue funcionando.
+                _mercadoPagoError = ex.Message;
             }
 
             try
@@ -127,6 +142,7 @@ namespace Godzilla_Gym
             BtnQuitarFiltroGanancias.Click += BtnQuitarFiltroGanancias_Click;
             BtnEliminarPlan.Click += BtnEliminarPlan_Click;
             BtnAgregarPlan.Click += BtnAgregarPlan_Click;
+            BtnCrearProducto.Click += BtnCrearProducto_Click;
 
             _ = RefreshPlanesAsync();
             BtnExportarSocios.Click += BtnExportarSocios_Click;
@@ -161,6 +177,7 @@ namespace Godzilla_Gym
             SociosTab.Visibility = checkedTab == TabSocios ? Visibility.Visible : Visibility.Collapsed;
             HistorialTab.Visibility = checkedTab == TabHistorial ? Visibility.Visible : Visibility.Collapsed;
             GananciasTab.Visibility = checkedTab == TabGanancias ? Visibility.Visible : Visibility.Collapsed;
+            ProductosTab.Visibility = checkedTab == TabProductos ? Visibility.Visible : Visibility.Collapsed;
 
             if (checkedTab == TabFormulario)
             {
@@ -182,6 +199,11 @@ namespace Godzilla_Gym
                 TxtViewTitle.Text = "GANANCIAS";
                 TxtViewSubtitle.Text = "Reporte de ingresos del gimnasio";
             }
+            else if (checkedTab == TabProductos)
+            {
+                TxtViewTitle.Text = "PRODUCTOS";
+                TxtViewSubtitle.Text = "Catálogo y venta de productos";
+            }
 
             HeaderSearchPanel.Visibility = (checkedTab == TabFormulario || checkedTab == TabSocios)
                 ? Visibility.Visible
@@ -194,6 +216,10 @@ namespace Godzilla_Gym
             else if (checkedTab == TabGanancias)
             {
                 await RefreshGananciasAsync();
+            }
+            else if (checkedTab == TabProductos)
+            {
+                await RefreshProductosAsync();
             }
         }
 
@@ -321,6 +347,36 @@ namespace Godzilla_Gym
             }
         }
 
+        // Devuelve null si se canceló, false si eligieron efectivo, true si eligieron transferencia.
+        private async Task<bool?> PedirMetodoPagoAsync(string title, string message)
+        {
+            await _dialogoSemaphore.WaitAsync();
+            try
+            {
+                var dialog = new ContentDialog
+                {
+                    Title = title,
+                    Content = message,
+                    PrimaryButtonText = "💵 Efectivo",
+                    SecondaryButtonText = "🏦 Transferencia",
+                    CloseButtonText = "Cancelar",
+                    DefaultButton = ContentDialogButton.Primary,
+                    XamlRoot = Content.XamlRoot,
+                };
+                var result = await dialog.ShowAsync();
+                return result switch
+                {
+                    ContentDialogResult.Primary => false,
+                    ContentDialogResult.Secondary => true,
+                    _ => null,
+                };
+            }
+            finally
+            {
+                _dialogoSemaphore.Release();
+            }
+        }
+
         private Socio ReadFormToSocio()
         {
             return new Socio
@@ -376,6 +432,7 @@ namespace Godzilla_Gym
             DpVencimiento.Date = null;
             CmbArancel.SelectedItem = null;
             DpFechaAlta.Date = null;
+            RbPagoEfectivo.IsChecked = true;
         }
 
         private async Task RefreshSociosAsync()
@@ -576,6 +633,21 @@ namespace Godzilla_Gym
             };
         }
 
+        private static Border BuildBoolCell(bool valor, double width)
+        {
+            return new Border
+            {
+                Width = width,
+                Style = (Style)Application.Current.Resources["TableRowCellStyle"],
+                Child = new TextBlock
+                {
+                    Text = valor ? "✅" : "❌",
+                    FontSize = 14,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                },
+            };
+        }
+
         private static Border BuildPillCell(string texto, bool positivo, double width)
         {
             var color = (SolidColorBrush)Application.Current.Resources[positivo ? "AccentGreenBrush" : "AccentRedBrush"];
@@ -632,15 +704,37 @@ namespace Godzilla_Gym
                 return;
             }
 
+            // ---> INICIO DE LA VALIDACIÓN NUEVA <---
+            try
+            {
+                // Buscamos si ya existe un socio con este DNI en la base de datos
+                var socioExistente = await _socioService!.GetByDniAsync(socio.Dni);
+                if (socioExistente != null)
+                {
+                    // Si existe, mostramos el error y cortamos la ejecución (return)
+                    // Esto evita que se cree el socio y que se envíe el pago.
+                    await ShowErrorAsync("Socio ya registrado", $"Ya existe un socio con el DNI {socio.Dni}. Si querés cobrarle una nueva cuota, usá el botón 'Actualizar pago'.");
+                    return;
+                }
+            }
+            catch (Exception ex)
+            {
+                // Si falla la consulta por problemas de conexión, cortamos también
+                await ShowErrorAsync("Error al verificar el socio", ex.Message);
+                return;
+            }
+            // ---> FIN DE LA VALIDACIÓN NUEVA <---
+
             socio.FechaVencimiento ??= DateTime.Today.AddMonths(1);
             socio.FechaAlta = DateTime.Today;
 
             try
             {
                 await _socioService!.CreateAsync(socio);
-                await RegistrarPagoSiCorrespondeAsync(socio);
+                await RegistrarPagoSiCorrespondeAsync(socio); // Ahora esto solo se ejecuta si el socio es realmente nuevo
                 await ShowExitoAsync($"{socio.Nombres} {socio.Apellido} se guardó correctamente.");
                 ClearForm();
+
                 if (TabSocios.IsChecked == true)
                 {
                     await RefreshSociosAsync();
@@ -677,6 +771,7 @@ namespace Godzilla_Gym
                     Monto = planSeleccionado.Precio,
                     FechaPago = DateTime.Now,
                     FechaVencimientoNueva = socio.FechaVencimiento,
+                    Transferencia = RbPagoQR.IsChecked == true,
                 });
             }
             catch (Exception ex)
@@ -912,6 +1007,7 @@ namespace Godzilla_Gym
                 row.Children.Add(BuildCell(pago.Arancel, 250));
                 row.Children.Add(BuildCell(FormatearMonto(pago.Monto), 170));
                 row.Children.Add(BuildCell(pago.FechaVencimientoNueva?.ToString("dd/MM/yyyy"), 200));
+                row.Children.Add(BuildBoolCell(pago.Transferencia, 150));
                 HistorialRows.Children.Add(row);
             }
         }
@@ -956,6 +1052,7 @@ namespace Godzilla_Gym
                 row.Children.Add(BuildCell(pago.SocioNombre, 210));
                 row.Children.Add(BuildCell(pago.Arancel, 250));
                 row.Children.Add(BuildCell(FormatearMonto(pago.Monto), 170));
+                row.Children.Add(BuildBoolCell(pago.Transferencia, 150));
                 GananciasRows.Children.Add(row);
             }
         }
@@ -1081,6 +1178,271 @@ namespace Godzilla_Gym
             }
         }
 
+        private async Task RefreshProductosAsync()
+        {
+            if (_productoService == null)
+            {
+                await ShowErrorAsync("Configuración de Supabase faltante", _configError ?? "No se pudo inicializar la conexión con la base de datos.");
+                return;
+            }
+
+            try
+            {
+                var productos = await _productoService.GetAllAsync();
+                RenderProductosRows(productos);
+            }
+            catch (Exception ex)
+            {
+                await ShowErrorAsync("Error al cargar productos", ex.Message);
+            }
+        }
+
+        private void RenderProductosRows(List<Producto> productos)
+        {
+            ProductosRows.Children.Clear();
+
+            foreach (var producto in productos)
+            {
+                var row = new Grid();
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star) });
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+                var celdaNombre = BuildCellStretch(producto.Nombre);
+                var celdaPrecio = BuildCellStretch(FormatearMonto(producto.Precio));
+                var celdaAcciones = BuildProductoAccionesCell(producto);
+                Grid.SetColumn(celdaNombre, 0);
+                Grid.SetColumn(celdaPrecio, 1);
+                Grid.SetColumn(celdaAcciones, 2);
+
+                row.Children.Add(celdaNombre);
+                row.Children.Add(celdaPrecio);
+                row.Children.Add(celdaAcciones);
+                ProductosRows.Children.Add(row);
+            }
+        }
+
+        private static Border BuildCellStretch(string? text)
+        {
+            return new Border
+            {
+                Style = (Style)Application.Current.Resources["TableRowCellStyle"],
+                Child = new TextBlock
+                {
+                    Text = text ?? "",
+                    Style = (Style)Application.Current.Resources["TableRowTextStyle"],
+                    TextWrapping = TextWrapping.Wrap,
+                },
+            };
+        }
+
+        private Border BuildProductoAccionesCell(Producto producto)
+        {
+            var botones = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Spacing = 8,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+
+            var btnVender = new Button
+            {
+                Width = 78,
+                Height = 32,
+                Padding = new Thickness(0),
+                Style = (Style)Application.Current.Resources["AddActionButtonStyle"],
+                Content = new TextBlock { Text = "💰 VENDER", FontSize = 10.5, HorizontalAlignment = HorizontalAlignment.Center },
+            };
+            btnVender.Click += async (_, _) => await VenderProductoAsync(producto);
+
+            var btnEditar = new Button
+            {
+                Width = 32,
+                Height = 32,
+                Padding = new Thickness(0),
+                Background = (SolidColorBrush)Application.Current.Resources["BgInputBrush"],
+                BorderBrush = (SolidColorBrush)Application.Current.Resources["BorderColorBrush"],
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(8),
+                Content = new TextBlock { Text = "🖋️", FontSize = 13, HorizontalAlignment = HorizontalAlignment.Center },
+            };
+            btnEditar.Click += async (_, _) => await EditarProductoAsync(producto);
+
+            var btnEliminar = new Button
+            {
+                Width = 32,
+                Height = 32,
+                Padding = new Thickness(0),
+                Background = (SolidColorBrush)Application.Current.Resources["BgInputBrush"],
+                BorderBrush = (SolidColorBrush)Application.Current.Resources["BorderColorBrush"],
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(8),
+                Content = new TextBlock { Text = "❌", FontSize = 12, Foreground = (SolidColorBrush)Application.Current.Resources["AccentRedBrush"], HorizontalAlignment = HorizontalAlignment.Center },
+            };
+            btnEliminar.Click += async (_, _) => await EliminarProductoAsync(producto);
+
+            botones.Children.Add(btnVender);
+            botones.Children.Add(btnEditar);
+            botones.Children.Add(btnEliminar);
+
+            return new Border
+            {
+                Style = (Style)Application.Current.Resources["TableRowCellStyle"],
+                Child = botones,
+            };
+        }
+
+        private async void BtnCrearProducto_Click(object sender, RoutedEventArgs e)
+        {
+            var nombre = TxtNuevoProductoNombre.Text.Trim();
+            var precioTexto = TxtNuevoProductoPrecio.Text.Trim();
+
+            if (string.IsNullOrWhiteSpace(nombre) || !decimal.TryParse(precioTexto, out var precio) || precio <= 0)
+            {
+                await ShowErrorAsync("Datos incompletos", "Completá el nombre y un precio válido (solo números) para el producto nuevo.");
+                return;
+            }
+
+            if (_productoService == null) return;
+
+            try
+            {
+                await _productoService.CreateAsync(new Producto { Nombre = nombre, Precio = precio });
+                TxtNuevoProductoNombre.Text = "";
+                TxtNuevoProductoPrecio.Text = "";
+                await RefreshProductosAsync();
+            }
+            catch (Exception ex)
+            {
+                await ShowErrorAsync("Error al crear producto", ex.Message);
+            }
+        }
+
+        private async Task VenderProductoAsync(Producto producto)
+        {
+            if (_pagoService == null)
+            {
+                await ShowErrorAsync("Configuración de Supabase faltante", _configError ?? "No se pudo inicializar la conexión con la base de datos.");
+                return;
+            }
+
+            var metodoPago = await PedirMetodoPagoAsync(
+                "Confirmar venta",
+                $"¿Registrar la venta de \"{producto.Nombre}\" por {FormatearMonto(producto.Precio)}? Elegí el método de pago:");
+            if (metodoPago == null) return;
+
+            try
+            {
+                await _pagoService.RegistrarPagoAsync(new Pago
+                {
+                    SocioDni = "PRODUCTO",
+                    SocioNombre = "Venta de producto",
+                    Arancel = producto.Nombre,
+                    Monto = producto.Precio,
+                    FechaPago = DateTime.Now,
+                    Transferencia = metodoPago.Value,
+                });
+                await ShowExitoAsync($"Venta de \"{producto.Nombre}\" registrada por {FormatearMonto(producto.Precio)}.");
+
+                if (TabGanancias.IsChecked == true)
+                {
+                    await RefreshGananciasAsync();
+                }
+            }
+            catch (Exception ex)
+            {
+                await ShowErrorAsync("Error al registrar la venta", ex.Message);
+            }
+        }
+
+        private async Task EditarProductoAsync(Producto producto)
+        {
+            if (_productoService == null) return;
+
+            await _dialogoSemaphore.WaitAsync();
+            Producto? editado = null;
+            var datosInvalidos = false;
+            try
+            {
+                var txtNombre = new TextBox { PlaceholderText = "Nombre del producto", Text = producto.Nombre };
+                var txtPrecio = new TextBox { PlaceholderText = "Precio", Text = producto.Precio.ToString("0") };
+                txtPrecio.BeforeTextChanging += (_, args) => args.Cancel = args.NewText.Any(c => !char.IsDigit(c));
+
+                var panel = new StackPanel { Spacing = 12 };
+                panel.Children.Add(new TextBlock { Text = "PRODUCTO", Style = (Style)Application.Current.Resources["FieldLabelStyle"] });
+                panel.Children.Add(txtNombre);
+                panel.Children.Add(new TextBlock { Text = "PRECIO", Style = (Style)Application.Current.Resources["FieldLabelStyle"] });
+                panel.Children.Add(txtPrecio);
+
+                var dialog = new ContentDialog
+                {
+                    Title = "Editar producto",
+                    Content = panel,
+                    PrimaryButtonText = "Guardar",
+                    CloseButtonText = "Cancelar",
+                    DefaultButton = ContentDialogButton.Primary,
+                    XamlRoot = Content.XamlRoot,
+                };
+
+                var resultado = await dialog.ShowAsync();
+                if (resultado != ContentDialogResult.Primary) return;
+
+                var nombre = txtNombre.Text.Trim();
+                if (string.IsNullOrWhiteSpace(nombre) || !decimal.TryParse(txtPrecio.Text.Trim(), out var precio) || precio <= 0)
+                {
+                    datosInvalidos = true;
+                }
+                else
+                {
+                    editado = new Producto { Id = producto.Id, Nombre = nombre, Precio = precio };
+                }
+            }
+            finally
+            {
+                _dialogoSemaphore.Release();
+            }
+
+            if (datosInvalidos)
+            {
+                await ShowErrorAsync("Datos incompletos", "El nombre y el precio tienen que ser válidos.");
+                return;
+            }
+
+            if (editado == null) return;
+
+            try
+            {
+                await _productoService.UpdateAsync(editado);
+                await RefreshProductosAsync();
+            }
+            catch (Exception ex)
+            {
+                await ShowErrorAsync("Error al editar producto", ex.Message);
+            }
+        }
+
+        private async Task EliminarProductoAsync(Producto producto)
+        {
+            if (_productoService == null) return;
+
+            var confirmado = await ConfirmAsync(
+                "Eliminar producto",
+                $"¿Eliminar \"{producto.Nombre}\" del catálogo? Esto no afecta las ventas ya registradas.",
+                "Eliminar");
+            if (!confirmado) return;
+
+            try
+            {
+                await _productoService.DeleteAsync(producto.Id!.Value);
+                await RefreshProductosAsync();
+            }
+            catch (Exception ex)
+            {
+                await ShowErrorAsync("Error al eliminar producto", ex.Message);
+            }
+        }
+
         private sealed class SocioSuggestion
         {
             public Socio Socio { get; }
@@ -1176,8 +1538,11 @@ namespace Godzilla_Gym
                     await _doorAccessService!.SendDenyAsync();
                 }
 
-                var nombreCompleto = socio == null ? "" : $"{socio.Nombres} {socio.Apellido}";
-                var subtitulo = socio == null ? "Tag no registrado" : alDia ? "" : "Cuota vencida";
+                string fechaFormateada = socio?.FechaVencimiento.HasValue == true ? socio.FechaVencimiento.Value.ToString("dd/MM/yyyy") : "Sin fecha";
+
+                var nombreCompleto = socio == null ? "" : $"{socio.Nombres} {socio.Apellido}" 
+                ;
+                var subtitulo = socio == null ? "Tag no registrado" : alDia ? $"VENCIMIENTO: {fechaFormateada}" : "Cuota vencida";
                 _accessDisplayWindow?.MostrarResultado(alDia, nombreCompleto, subtitulo);
 
                 await MostrarAccesoAsync(concedido: alDia, socio);
@@ -1201,6 +1566,9 @@ namespace Godzilla_Gym
             }
             else if (concedido)
             {
+                // La fecha la armamos ACÁ ADENTRO, porque ya sabemos que el socio no es null
+
+
                 mensaje = $"{socio.Nombres} {socio.Apellido}";
             }
             else
@@ -1240,6 +1608,7 @@ namespace Godzilla_Gym
             }
 
             var arancel = (CmbArancel.SelectedItem as ComboBoxItem)?.Content?.ToString();
+            var planSeleccionado = (CmbArancel.SelectedItem as ComboBoxItem)?.Tag as Plan;
             if (string.IsNullOrWhiteSpace(arancel))
             {
                 await ShowErrorAsync("Falta el plan", "Seleccioná el Plan / Arancel antes de actualizar el pago.");
@@ -1250,6 +1619,18 @@ namespace Godzilla_Gym
             var nuevoVencimiento = (vencimientoManual.HasValue && vencimientoManual.Value != socioActual.FechaVencimiento?.Date)
                 ? vencimientoManual.Value
                 : DateTime.Today.AddMonths(1);
+
+            if (RbPagoQR.IsChecked == true)
+            {
+                if (planSeleccionado == null)
+                {
+                    await ShowErrorAsync("Falta el plan", "No se pudo determinar el precio del plan seleccionado.");
+                    return;
+                }
+
+                await CobrarConQRYActualizarAsync(socioActual, arancel, planSeleccionado.Precio, nuevoVencimiento);
+                return;
+            }
 
             var confirmado = await ConfirmAsync(
                 "Actualizar pago",
@@ -1280,6 +1661,102 @@ namespace Godzilla_Gym
             {
                 await ShowErrorAsync("Error al actualizar el pago", ex.Message);
             }
+        }
+
+        // Genera el QR de Mercado Pago, lo muestra en el segundo monitor, y espera la
+        // confirmación del pago antes de renovar el vencimiento — a diferencia del pago
+        // en efectivo/manual, acá no se actualiza nada hasta que Mercado Pago confirme
+        // que la plata realmente entró.
+        private async Task CobrarConQRYActualizarAsync(Socio socioActual, string arancel, decimal monto, DateTime nuevoVencimiento)
+        {
+            if (_mercadoPagoService == null)
+            {
+                await ShowErrorAsync(
+                    "Mercado Pago no configurado",
+                    _mercadoPagoError ?? "Falta Services/mercadopago.settings.json con el Access Token.");
+                return;
+            }
+
+            var dni = socioActual.Dni;
+            var referencia = $"mensualidad-{dni}-{DateTime.Now:yyyyMMddHHmmssfff}";
+
+            string initPoint;
+            try
+            {
+                initPoint = await _mercadoPagoService.CrearPreferenciaAsync(
+                    $"Cuota {arancel} - {socioActual.Nombres} {socioActual.Apellido}", monto, referencia);
+            }
+            catch (Exception ex)
+            {
+                await ShowErrorAsync("Error al generar el QR", ex.Message);
+                return;
+            }
+
+            var qrPng = GenerarPngQR(initPoint);
+            _accessDisplayWindow?.MostrarQR(qrPng, FormatearMonto(monto));
+
+            var pagado = false;
+            try
+            {
+                var limite = DateTime.Now.AddMinutes(5);
+                while (DateTime.Now < limite)
+                {
+                    await Task.Delay(3000);
+                    var estado = await _mercadoPagoService.BuscarEstadoPagoAsync(referencia);
+                    if (estado == "approved")
+                    {
+                        pagado = true;
+                        break;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _accessDisplayWindow?.MostrarMensaje(false, "ERROR", "No se pudo confirmar el pago.");
+                await ShowErrorAsync("Error al confirmar el pago", ex.Message);
+                return;
+            }
+
+            if (!pagado)
+            {
+                _accessDisplayWindow?.MostrarMensaje(false, "PAGO NO RECIBIDO", "Se venció el tiempo de espera del QR.");
+                await ShowErrorAsync("Sin confirmación", "No se detectó el pago dentro del tiempo de espera. Probá de nuevo.");
+                return;
+            }
+
+            try
+            {
+                await _socioService!.UpdateVencimientoAsync(dni, nuevoVencimiento, arancel);
+                DpVencimiento.Date = new DateTimeOffset(nuevoVencimiento);
+
+                await RegistrarPagoSiCorrespondeAsync(new Socio
+                {
+                    Dni = dni,
+                    Nombres = socioActual.Nombres,
+                    Apellido = socioActual.Apellido,
+                    Arancel = arancel,
+                    FechaVencimiento = nuevoVencimiento,
+                });
+
+                _accessDisplayWindow?.MostrarMensaje(true, "PAGO RECIBIDO", $"{socioActual.Nombres} {socioActual.Apellido} — cuota renovada");
+
+                if (TabSocios.IsChecked == true)
+                {
+                    await RefreshSociosAsync();
+                }
+            }
+            catch (Exception ex)
+            {
+                await ShowErrorAsync("Pago recibido, pero hubo un error al actualizar", ex.Message);
+            }
+        }
+
+        private static byte[] GenerarPngQR(string texto)
+        {
+            using var generador = new QRCoder.QRCodeGenerator();
+            using var datosQR = generador.CreateQrCode(texto, QRCoder.QRCodeGenerator.ECCLevel.Q);
+            var pngQR = new QRCoder.PngByteQRCode(datosQR);
+            return pngQR.GetGraphic(20);
         }
 
         private void AbrirPantallaAcceso()
@@ -1320,7 +1797,10 @@ namespace Godzilla_Gym
             }
 
             var nombre = string.IsNullOrWhiteSpace(TxtNombres.Text) ? "Socio de Prueba" : $"{TxtNombres.Text} {TxtApellido.Text}".Trim();
-            _accessDisplayWindow.MostrarResultado(true, nombre, "");
+            string fechaFormateada = DpVencimiento.Date.HasValue
+        ? DpVencimiento.Date.Value.ToString("dd/MM/yyyy")
+        : "Sin fecha";
+            _accessDisplayWindow.MostrarResultado(true, nombre, $"VENCIMIENTO: {fechaFormateada}");
         }
 
         private async void BtnProbarAccesoDenegado_Click(object sender, RoutedEventArgs e)

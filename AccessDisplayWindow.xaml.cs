@@ -7,9 +7,11 @@ using Microsoft.UI.Dispatching;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Imaging;
 using Windows.Graphics;
 using Windows.Media.Playback;
 using Windows.Media.Core;
+using Windows.Storage.Streams;
 using Windows.UI;
 using WinRT.Interop;
 
@@ -184,6 +186,7 @@ namespace Godzilla_Gym
             {
                 _timerVolverAIdle?.Stop();
                 ContenidoResultado.Visibility = Visibility.Collapsed;
+                ContenidoQR.Visibility = Visibility.Collapsed;
 
                 RootGrid.Background = new SolidColorBrush(ColorIdle);
                 IconoResultado.Text = "";
@@ -231,6 +234,9 @@ namespace Godzilla_Gym
                 }
 
                 ContenidoResultado.Visibility = Visibility.Visible;
+                // Ancla el cartel abajo como "zócalo" sobre el video de acceso — MostrarMensaje()
+                // lo centra para su propio caso de uso y hay que restaurarlo acá.
+                ContenidoResultado.VerticalAlignment = VerticalAlignment.Bottom;
                 RootGrid.Background = new SolidColorBrush(concedido ? ColorConcedido : ColorDenegado);
 
                 // Si hay video para este resultado, reemplaza al ícono animado — el
@@ -259,6 +265,92 @@ namespace Godzilla_Gym
                 _timerVolverAIdle?.Stop();
                 _timerVolverAIdle = _dispatcherQueue.CreateTimer();
                 _timerVolverAIdle.Interval = TimeSpan.FromSeconds(6);
+                _timerVolverAIdle.IsRepeating = false;
+                _timerVolverAIdle.Tick += (_, _) => MostrarIdle();
+                _timerVolverAIdle.Start();
+            });
+        }
+
+        // Muestra el QR de cobro (PNG en bytes) en el centro de la pantalla y se queda
+        // ahí hasta que MostrarMensaje() o MostrarIdle() lo reemplacen.
+        public void MostrarQR(byte[] qrPng, string monto)
+        {
+            _dispatcherQueue.TryEnqueue(async () =>
+            {
+                _timerVolverAIdle?.Stop();
+                ContenidoResultado.Visibility = Visibility.Collapsed;
+
+                if (_hayVideoIdle && _videoListo)
+                {
+                    VideoIdle.MediaPlayer.Pause();
+                    VideoIdle.Visibility = Visibility.Collapsed;
+                }
+                if (_hayVideoConcedido && _videoConcedidoListo)
+                {
+                    VideoConcedido.MediaPlayer.Pause();
+                    VideoConcedido.Visibility = Visibility.Collapsed;
+                }
+                if (_hayVideoDenegado && _videoDenegadoListo)
+                {
+                    VideoDenegado.MediaPlayer.Pause();
+                    VideoDenegado.Visibility = Visibility.Collapsed;
+                }
+
+                RootGrid.Background = new SolidColorBrush(ColorIdle);
+                TextoQRMonto.Text = monto;
+
+                using var stream = new InMemoryRandomAccessStream();
+                using (var writer = new DataWriter(stream))
+                {
+                    writer.WriteBytes(qrPng);
+                    await writer.StoreAsync();
+                    await writer.FlushAsync();
+                    writer.DetachStream();
+                }
+                stream.Seek(0);
+
+                var bitmap = new BitmapImage();
+                await bitmap.SetSourceAsync(stream);
+                ImagenQR.Source = bitmap;
+
+                ContenidoQR.Visibility = Visibility.Visible;
+            });
+        }
+
+        // Pantalla de resultado genérica (pago confirmado / cancelado), independiente
+        // de MostrarResultado() que es específico del acceso por tag.
+        public void MostrarMensaje(bool positivo, string titulo, string subtitulo, int segundosAntesDeIdle = 6)
+        {
+            _dispatcherQueue.TryEnqueue(() =>
+            {
+                _timerVolverAIdle?.Stop();
+                ContenidoQR.Visibility = Visibility.Collapsed;
+
+                if (_hayVideoIdle && _videoListo)
+                {
+                    VideoIdle.MediaPlayer.Pause();
+                    VideoIdle.Visibility = Visibility.Collapsed;
+                }
+                VideoConcedido.Visibility = Visibility.Collapsed;
+                VideoDenegado.Visibility = Visibility.Collapsed;
+
+                ContenidoResultado.Visibility = Visibility.Visible;
+                ContenidoResultado.VerticalAlignment = VerticalAlignment.Center;
+                RootGrid.Background = new SolidColorBrush(positivo ? ColorConcedido : ColorDenegado);
+
+                IconoResultado.Visibility = Visibility.Visible;
+                IconoResultado.Text = positivo ? "✅" : "⏱️";
+
+                var color = positivo ? BrushConcedido : BrushDenegado;
+                TextoResultado.Foreground = color;
+                TextoSubtitulo.Foreground = color;
+                TextoResultado.Text = titulo;
+                TextoSubtitulo.Text = subtitulo;
+
+                EntradaStoryboard.Begin();
+
+                _timerVolverAIdle = _dispatcherQueue.CreateTimer();
+                _timerVolverAIdle.Interval = TimeSpan.FromSeconds(segundosAntesDeIdle);
                 _timerVolverAIdle.IsRepeating = false;
                 _timerVolverAIdle.Tick += (_, _) => MostrarIdle();
                 _timerVolverAIdle.Start();

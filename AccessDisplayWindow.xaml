@@ -35,15 +35,30 @@
         <MediaPlayerElement x:Name="VideoDenegado" Stretch="Uniform" AreTransportControlsEnabled="False"
                             IsHitTestVisible="False" Visibility="Collapsed" />
 
-        <StackPanel x:Name="ContenidoResultado" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="28">
+        <StackPanel x:Name="ContenidoQR" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="28">
+            <TextBlock Text="ESCANEÁ PARA PAGAR" FontSize="40" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" />
+            <Border Background="White" CornerRadius="20" Padding="24" HorizontalAlignment="Center">
+                <Image x:Name="ImagenQR" Width="380" Height="380" />
+            </Border>
+            <TextBlock x:Name="TextoQRMonto" FontSize="34" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" />
+            <TextBlock Text="Esperando confirmación del pago..." FontSize="22" Foreground="#AAAAAA" HorizontalAlignment="Center" />
+        </StackPanel>
+
+        <StackPanel x:Name="ContenidoResultado" HorizontalAlignment="Center" VerticalAlignment="Bottom" Spacing="30" Padding="20" CornerRadius="20" Opacity="0" Margin="80">
+
+            <!-- Definimos el fondo acá adentro para poder bajarle la opacidad sin afectar al texto -->
+            <StackPanel.Background>
+                <SolidColorBrush Color="Black" Opacity="0.7" />
+            </StackPanel.Background>
+
             <TextBlock x:Name="IconoResultado" FontSize="200"
-                      Foreground="White" HorizontalAlignment="Center">
+              Foreground="White" HorizontalAlignment="Center">
                 <TextBlock.RenderTransform>
                     <ScaleTransform x:Name="IconoScale" ScaleX="1" ScaleY="1" CenterX="100" CenterY="100" />
                 </TextBlock.RenderTransform>
             </TextBlock>
-            <!-- Borde negro "a mano": 8 copias en negro desplazadas por detrás del texto
-                 de color, para que se lea bien encima de cualquier video de fondo. -->
+
+            <!-- Borde negro "a mano": 8 copias en negro desplazadas por detrás del texto de color, para que se lea bien encima de cualquier video de fondo. -->
             <Grid HorizontalAlignment="Center">
                 <TextBlock Text="{Binding ElementName=TextoResultado, Path=Text}" FontSize="60" FontWeight="Bold" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="-2,-2,0,0" />
                 <TextBlock Text="{Binding ElementName=TextoResultado, Path=Text}" FontSize="60" FontWeight="Bold" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="0,-2,0,0" />
@@ -54,8 +69,9 @@
                 <TextBlock Text="{Binding ElementName=TextoResultado, Path=Text}" FontSize="60" FontWeight="Bold" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="0,2,0,0" />
                 <TextBlock Text="{Binding ElementName=TextoResultado, Path=Text}" FontSize="60" FontWeight="Bold" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="2,2,0,0" />
                 <TextBlock x:Name="TextoResultado" FontSize="60" FontWeight="Bold"
-                           HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
+                   HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
             </Grid>
+
             <Grid HorizontalAlignment="Center" Opacity="0.85">
                 <TextBlock Text="{Binding ElementName=TextoSubtitulo, Path=Text}" FontSize="30" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" Margin="-2,-2,0,0" />
                 <TextBlock Text="{Binding ElementName=TextoSubtitulo, Path=Text}" FontSize="30" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" Margin="0,-2,0,0" />
@@ -66,7 +82,7 @@
                 <TextBlock Text="{Binding ElementName=TextoSubtitulo, Path=Text}" FontSize="30" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" Margin="0,2,0,0" />
                 <TextBlock Text="{Binding ElementName=TextoSubtitulo, Path=Text}" FontSize="30" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" Margin="2,2,0,0" />
                 <TextBlock x:Name="TextoSubtitulo" FontSize="30"
-                           HorizontalAlignment="Center" TextAlignment="Center" />
+                   HorizontalAlignment="Center" TextAlignment="Center" />
             </Grid>
         </StackPanel>
     </Grid>

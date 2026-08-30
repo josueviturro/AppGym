@@ -47,6 +47,9 @@
                         <RadioButton x:Name="TabGanancias" GroupName="MainTabs" Style="{StaticResource SidebarNavItemStyle}" Checked="Tab_Checked" Tag="💰">
                             <TextBlock Text="GANANCIAS" TextWrapping="Wrap" Width="164" />
                         </RadioButton>
+                        <RadioButton x:Name="TabProductos" GroupName="MainTabs" Style="{StaticResource SidebarNavItemStyle}" Checked="Tab_Checked" Tag="🛒">
+                            <TextBlock Text="PRODUCTOS" TextWrapping="Wrap" Width="164" />
+                        </RadioButton>
                     </StackPanel>
 
                     <!-- Estado de conexión -->
@@ -350,6 +353,22 @@
                                 <CalendarDatePicker x:Name="DpFechaAlta" PlaceholderText="Se pone sola" DateFormat="{}{day.integer(2)}/{month.integer(2)}/{year.full}" IsEnabled="False" />
                             </StackPanel>
 
+                            <StackPanel>
+                                <TextBlock Text="MÉTODO DE PAGO" Style="{StaticResource FieldLabelStyle}" />
+                                <Grid ColumnSpacing="8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="1*" />
+                                        <ColumnDefinition Width="1*" />
+                                    </Grid.ColumnDefinitions>
+                                    <RadioButton x:Name="RbPagoEfectivo" Grid.Column="0" GroupName="MetodoPago" Style="{StaticResource TabButtonStyle}" HorizontalAlignment="Stretch" IsChecked="True">
+                                        <TextBlock Text="💵 EFECTIVO" />
+                                    </RadioButton>
+                                    <RadioButton x:Name="RbPagoQR" Grid.Column="1" GroupName="MetodoPago" Style="{StaticResource TabButtonStyle}" HorizontalAlignment="Stretch">
+                                        <TextBlock Text="📱 QR" />
+                                    </RadioButton>
+                                </Grid>
+                            </StackPanel>
+
                             <Border BorderBrush="{StaticResource BorderColorBrush}" BorderThickness="0,0,0,1" Margin="0,3,0,-3" />
 
                             <Button x:Name="BtnActualizarPago" Style="{StaticResource PrimaryActionButtonStyle}">
@@ -581,8 +600,11 @@
                                 <Border Style="{StaticResource TableHeaderCellStyle}" Width="170">
                                     <TextBlock Text="MONTO" Style="{StaticResource TableHeaderTextStyle}" />
                                 </Border>
-                                <Border Style="{StaticResource TableHeaderCellStyle}" Width="200" BorderThickness="0,0,0,1">
+                                <Border Style="{StaticResource TableHeaderCellStyle}" Width="200">
                                     <TextBlock Text="NUEVO VENCIMIENTO" Style="{StaticResource TableHeaderTextStyle}" />
+                                </Border>
+                                <Border Style="{StaticResource TableHeaderCellStyle}" Width="150" BorderThickness="0,0,0,1">
+                                    <TextBlock Text="TRANSFERENCIA" Style="{StaticResource TableHeaderTextStyle}" />
                                 </Border>
                             </StackPanel>
 
@@ -657,12 +679,78 @@
                                 <Border Style="{StaticResource TableHeaderCellStyle}" Width="250">
                                     <TextBlock Text="PLAN / ARANCEL" Style="{StaticResource TableHeaderTextStyle}" />
                                 </Border>
-                                <Border Style="{StaticResource TableHeaderCellStyle}" Width="170" BorderThickness="0,0,0,1">
+                                <Border Style="{StaticResource TableHeaderCellStyle}" Width="170">
                                     <TextBlock Text="MONTO" Style="{StaticResource TableHeaderTextStyle}" />
+                                </Border>
+                                <Border Style="{StaticResource TableHeaderCellStyle}" Width="150" BorderThickness="0,0,0,1">
+                                    <TextBlock Text="TRANSFERENCIA" Style="{StaticResource TableHeaderTextStyle}" />
                                 </Border>
                             </StackPanel>
 
                             <StackPanel x:Name="GananciasRows" Grid.Row="1" />
+                        </Grid>
+                    </ScrollViewer>
+                </Border>
+            </Grid>
+
+            <Grid x:Name="ProductosTab" Grid.Row="1" Visibility="Collapsed" Margin="32,0,32,32">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <Border Grid.Row="0" Style="{StaticResource CardBorderStyle}" Width="440" HorizontalAlignment="Left" Margin="0,0,0,16">
+                    <StackPanel Spacing="12">
+                        <TextBlock Text="CREAR PRODUCTO" Style="{StaticResource SectionHeaderStyle}" FontSize="18" />
+                        <Border BorderBrush="{StaticResource BorderColorBrush}" BorderThickness="0,0,0,1" Margin="0,-6,0,-3" />
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="2*" />
+                                <ColumnDefinition Width="1*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="PRODUCTO" Style="{StaticResource FieldLabelStyle}" />
+                                <TextBox x:Name="TxtNuevoProductoNombre" PlaceholderText="Nombre del producto" TextChanged="TxtMayusculas_TextChanged" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="PRECIO" Style="{StaticResource FieldLabelStyle}" />
+                                <TextBox x:Name="TxtNuevoProductoPrecio" PlaceholderText="Precio" BeforeTextChanging="TxtSoloNumeros_BeforeTextChanging" />
+                            </StackPanel>
+                        </Grid>
+                        <Button x:Name="BtnCrearProducto" Style="{StaticResource AddActionButtonStyle}">
+                            <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
+                                <TextBlock Text="➕ CREAR PRODUCTO" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Row="1" Background="{StaticResource BgPanelBrush}" BorderBrush="{StaticResource BorderColorBrush}" BorderThickness="1" CornerRadius="12">
+                    <ScrollViewer HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled" VerticalScrollBarVisibility="Auto" VerticalScrollMode="Enabled">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+
+                            <Grid Grid.Row="0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="2*" />
+                                    <ColumnDefinition Width="1*" />
+                                    <ColumnDefinition Width="1*" />
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.Column="0" Style="{StaticResource TableHeaderCellStyle}">
+                                    <TextBlock Text="PRODUCTO" Style="{StaticResource TableHeaderTextStyle}" />
+                                </Border>
+                                <Border Grid.Column="1" Style="{StaticResource TableHeaderCellStyle}">
+                                    <TextBlock Text="PRECIO" Style="{StaticResource TableHeaderTextStyle}" />
+                                </Border>
+                                <Border Grid.Column="2" Style="{StaticResource TableHeaderCellStyle}" BorderThickness="0,0,0,1">
+                                    <TextBlock Text="ACCIONES" Style="{StaticResource TableHeaderTextStyle}" />
+                                </Border>
+                            </Grid>
+
+                            <StackPanel x:Name="ProductosRows" Grid.Row="1" />
                         </Grid>
                     </ScrollViewer>
                 </Border>
