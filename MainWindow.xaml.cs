@@ -123,7 +123,6 @@ namespace Godzilla_Gym
             BtnActualizarPago.Click += BtnActualizarPago_Click;
             BtnProbarAccesoConcedido.Click += BtnProbarAccesoConcedido_Click;
             BtnProbarAccesoDenegado.Click += BtnProbarAccesoDenegado_Click;
-            BtnProbarCartelAcceso.Click += BtnProbarCartelAcceso_Click;
             BtnAbrirPantallaAcceso.Click += BtnAbrirPantallaAcceso_Click;
             DpFiltroGanancias.DateChanged += DpFiltroGanancias_DateChanged;
             BtnQuitarFiltroGanancias.Click += BtnQuitarFiltroGanancias_Click;
@@ -1564,11 +1563,6 @@ namespace Godzilla_Gym
             }
 
             await MostrarCartelAccesoAsync(titulo, mensaje);
-        }
-
-        private async void BtnProbarCartelAcceso_Click(object sender, RoutedEventArgs e)
-        {
-            await MostrarAccesoAsync(concedido: false, socio: null);
         }
 
         private void BtnLimpiarFormulario_Click(object sender, RoutedEventArgs e)

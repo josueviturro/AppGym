@@ -23,9 +23,9 @@ const int PIN_RELE = 7;
 
 // Confirmado con multímetro en el hardware real: este módulo de relé activa
 // con el pin en HIGH (no en LOW, que es lo más común en otros módulos).
-const bool RELE_ACTIVO_EN_BAJO = false;
+const bool RELE_ACTIVO_EN_BAJO = true;
 
-const unsigned long PULSO_RELE_MS = 5000;
+const unsigned long PULSO_RELE_MS = 4000;
 
 String comandoPendiente = "";
 bool releActivo = false;

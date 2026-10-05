@@ -42,7 +42,7 @@
                 <SolidColorBrush Color="Black" Opacity="0.7" />
             </StackPanel.Background>
 
-            <TextBlock x:Name="IconoResultado" FontSize="200"
+            <TextBlock x:Name="IconoResultado" FontSize="100"
               Foreground="White" HorizontalAlignment="Center">
                 <TextBlock.RenderTransform>
                     <ScaleTransform x:Name="IconoScale" ScaleX="1" ScaleY="1" CenterX="100" CenterY="100" />
@@ -51,28 +51,28 @@
 
             <!-- Borde negro "a mano": 8 copias en negro desplazadas por detrás del texto de color, para que se lea bien encima de cualquier video de fondo. -->
             <Grid HorizontalAlignment="Center">
-                <TextBlock Text="{Binding ElementName=TextoResultado, Path=Text}" FontSize="60" FontWeight="Bold" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="-2,-2,0,0" />
-                <TextBlock Text="{Binding ElementName=TextoResultado, Path=Text}" FontSize="60" FontWeight="Bold" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="0,-2,0,0" />
-                <TextBlock Text="{Binding ElementName=TextoResultado, Path=Text}" FontSize="60" FontWeight="Bold" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="2,-2,0,0" />
-                <TextBlock Text="{Binding ElementName=TextoResultado, Path=Text}" FontSize="60" FontWeight="Bold" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="-2,0,0,0" />
-                <TextBlock Text="{Binding ElementName=TextoResultado, Path=Text}" FontSize="60" FontWeight="Bold" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="2,0,0,0" />
-                <TextBlock Text="{Binding ElementName=TextoResultado, Path=Text}" FontSize="60" FontWeight="Bold" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="-2,2,0,0" />
-                <TextBlock Text="{Binding ElementName=TextoResultado, Path=Text}" FontSize="60" FontWeight="Bold" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="0,2,0,0" />
-                <TextBlock Text="{Binding ElementName=TextoResultado, Path=Text}" FontSize="60" FontWeight="Bold" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="2,2,0,0" />
-                <TextBlock x:Name="TextoResultado" FontSize="60" FontWeight="Bold"
+                <TextBlock Text="{Binding ElementName=TextoResultado, Path=Text}" FontSize="30" FontWeight="Bold" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="-2,-2,0,0" />
+                <TextBlock Text="{Binding ElementName=TextoResultado, Path=Text}" FontSize="30" FontWeight="Bold" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="0,-2,0,0" />
+                <TextBlock Text="{Binding ElementName=TextoResultado, Path=Text}" FontSize="30" FontWeight="Bold" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="2,-2,0,0" />
+                <TextBlock Text="{Binding ElementName=TextoResultado, Path=Text}" FontSize="30" FontWeight="Bold" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="-2,0,0,0" />
+                <TextBlock Text="{Binding ElementName=TextoResultado, Path=Text}" FontSize="30" FontWeight="Bold" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="2,0,0,0" />
+                <TextBlock Text="{Binding ElementName=TextoResultado, Path=Text}" FontSize="30" FontWeight="Bold" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="-2,2,0,0" />
+                <TextBlock Text="{Binding ElementName=TextoResultado, Path=Text}" FontSize="30" FontWeight="Bold" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="0,2,0,0" />
+                <TextBlock Text="{Binding ElementName=TextoResultado, Path=Text}" FontSize="30" FontWeight="Bold" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="2,2,0,0" />
+                <TextBlock x:Name="TextoResultado" FontSize="30" FontWeight="Bold"
                    HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
             </Grid>
 
             <Grid HorizontalAlignment="Center" Opacity="0.85">
-                <TextBlock Text="{Binding ElementName=TextoSubtitulo, Path=Text}" FontSize="30" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" Margin="-2,-2,0,0" />
-                <TextBlock Text="{Binding ElementName=TextoSubtitulo, Path=Text}" FontSize="30" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" Margin="0,-2,0,0" />
-                <TextBlock Text="{Binding ElementName=TextoSubtitulo, Path=Text}" FontSize="30" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" Margin="2,-2,0,0" />
-                <TextBlock Text="{Binding ElementName=TextoSubtitulo, Path=Text}" FontSize="30" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" Margin="-2,0,0,0" />
-                <TextBlock Text="{Binding ElementName=TextoSubtitulo, Path=Text}" FontSize="30" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" Margin="2,0,0,0" />
-                <TextBlock Text="{Binding ElementName=TextoSubtitulo, Path=Text}" FontSize="30" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" Margin="-2,2,0,0" />
-                <TextBlock Text="{Binding ElementName=TextoSubtitulo, Path=Text}" FontSize="30" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" Margin="0,2,0,0" />
-                <TextBlock Text="{Binding ElementName=TextoSubtitulo, Path=Text}" FontSize="30" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" Margin="2,2,0,0" />
-                <TextBlock x:Name="TextoSubtitulo" FontSize="30"
+                <TextBlock Text="{Binding ElementName=TextoSubtitulo, Path=Text}" FontSize="15" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" Margin="-2,-2,0,0" />
+                <TextBlock Text="{Binding ElementName=TextoSubtitulo, Path=Text}" FontSize="15" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" Margin="0,-2,0,0" />
+                <TextBlock Text="{Binding ElementName=TextoSubtitulo, Path=Text}" FontSize="15" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" Margin="2,-2,0,0" />
+                <TextBlock Text="{Binding ElementName=TextoSubtitulo, Path=Text}" FontSize="15" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" Margin="-2,0,0,0" />
+                <TextBlock Text="{Binding ElementName=TextoSubtitulo, Path=Text}" FontSize="15" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" Margin="2,0,0,0" />
+                <TextBlock Text="{Binding ElementName=TextoSubtitulo, Path=Text}" FontSize="15" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" Margin="-2,2,0,0" />
+                <TextBlock Text="{Binding ElementName=TextoSubtitulo, Path=Text}" FontSize="15" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" Margin="0,2,0,0" />
+                <TextBlock Text="{Binding ElementName=TextoSubtitulo, Path=Text}" FontSize="15" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" Margin="2,2,0,0" />
+                <TextBlock x:Name="TextoSubtitulo" FontSize="15"
                    HorizontalAlignment="Center" TextAlignment="Center" />
             </Grid>
 

@@ -71,7 +71,7 @@
                 </Grid.RowDefinitions>
 
                 <!-- Barra superior compartida: título/subtítulo de la vista + buscador -->
-                <Grid Grid.Row="0" Margin="32,24,32,20">
+                <Grid Grid.Row="0" Margin="32,16,32,12">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
@@ -301,13 +301,13 @@
                 <StackPanel Grid.Column="1" Spacing="18">
 
                     <Border Style="{StaticResource CardBorderStyle}" VerticalAlignment="Top">
-                        <StackPanel Spacing="12">
+                        <StackPanel Spacing="8">
                             <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
                                     <TextBlock Text="ESTADO DE CUENTA" Style="{StaticResource SectionHeaderStyle}" />
                             </StackPanel>
                             <Border BorderBrush="{StaticResource BorderColorBrush}" BorderThickness="0,0,0,1" Margin="0,-6,0,-3" />
 
-                            <StackPanel Spacing="12">
+                            <StackPanel Spacing="8">
                                 <StackPanel>
                                     <TextBlock Text="ACTIVIDAD PRINCIPAL" Style="{StaticResource FieldLabelStyle}" TextWrapping="NoWrap" />
                                     <TextBox x:Name="TxtActividad" PlaceholderText="Ej: Musculación Libre" BeforeTextChanging="TxtSoloLetras_BeforeTextChanging" TextChanged="TxtMayusculas_TextChanged" />
@@ -400,12 +400,6 @@
                             <Button x:Name="BtnProbarAccesoDenegado" Style="{StaticResource SecondaryActionButtonStyle}">
                                 <StackPanel Orientation="Horizontal" Spacing="5" HorizontalAlignment="Center">
                                             <TextBlock Text="❌  PROBAR DENEGADO" />
-                                </StackPanel>
-                            </Button>
-
-                            <Button x:Name="BtnProbarCartelAcceso" Style="{StaticResource SecondaryActionButtonStyle}">
-                                <StackPanel Orientation="Horizontal" Spacing="5" HorizontalAlignment="Center">
-                                            <TextBlock Text="🔔 PROBAR CARTEL DE ACCESO" />
                                 </StackPanel>
                             </Button>
 
