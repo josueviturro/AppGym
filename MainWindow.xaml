@@ -363,8 +363,8 @@
                                     <RadioButton x:Name="RbPagoEfectivo" Grid.Column="0" GroupName="MetodoPago" Style="{StaticResource TabButtonStyle}" HorizontalAlignment="Stretch" IsChecked="True">
                                         <TextBlock Text="💵 EFECTIVO" />
                                     </RadioButton>
-                                    <RadioButton x:Name="RbPagoQR" Grid.Column="1" GroupName="MetodoPago" Style="{StaticResource TabButtonStyle}" HorizontalAlignment="Stretch">
-                                        <TextBlock Text="📱 QR" />
+                                    <RadioButton x:Name="RbPagoTransferencia" Grid.Column="1" GroupName="MetodoPago" Style="{StaticResource TabButtonStyle}" HorizontalAlignment="Stretch">
+                                        <TextBlock Text="🏦 TRANS." />
                                     </RadioButton>
                                 </Grid>
                             </StackPanel>

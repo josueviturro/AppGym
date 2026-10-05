@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.IO.Ports;
 using System.Threading.Tasks;
 using Microsoft.UI.Dispatching;
@@ -30,16 +31,30 @@ namespace Godzilla_Gym
             string line;
             try
             {
+                if (!_port.IsOpen) return;
                 line = _port.ReadLine().Trim();
             }
             catch (TimeoutException)
             {
                 return;
             }
+            catch (IOException)
+            {
+                // El puerto se cerró mientras se leía (al cerrar la app o desconectar el Arduino).
+                return;
+            }
+            catch (InvalidOperationException)
+            {
+                // El puerto ya estaba cerrado.
+                return;
+            }
 
-            if (!line.StartsWith("TAG:", StringComparison.Ordinal)) return;
-
-            var tagId = line.Substring(4).Trim();
+            // "TAG:" viene del lector Wiegand y "TAG2:" del lector serie. Por ahora los dos
+            // pasan por el mismo control de acceso.
+            string tagId;
+            if (line.StartsWith("TAG:", StringComparison.Ordinal)) tagId = line.Substring(4).Trim();
+            else if (line.StartsWith("TAG2:", StringComparison.Ordinal)) tagId = line.Substring(5).Trim();
+            else return;
             if (tagId.Length == 0) return;
 
             _dispatcherQueue.TryEnqueue(() => TagScanned?.Invoke(tagId));

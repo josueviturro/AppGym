@@ -35,15 +35,6 @@
         <MediaPlayerElement x:Name="VideoDenegado" Stretch="Uniform" AreTransportControlsEnabled="False"
                             IsHitTestVisible="False" Visibility="Collapsed" />
 
-        <StackPanel x:Name="ContenidoQR" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="28">
-            <TextBlock Text="ESCANEÁ PARA PAGAR" FontSize="40" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" />
-            <Border Background="White" CornerRadius="20" Padding="24" HorizontalAlignment="Center">
-                <Image x:Name="ImagenQR" Width="380" Height="380" />
-            </Border>
-            <TextBlock x:Name="TextoQRMonto" FontSize="34" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" />
-            <TextBlock Text="Esperando confirmación del pago..." FontSize="22" Foreground="#AAAAAA" HorizontalAlignment="Center" />
-        </StackPanel>
-
         <StackPanel x:Name="ContenidoResultado" HorizontalAlignment="Center" VerticalAlignment="Bottom" Spacing="30" Padding="20" CornerRadius="20" Opacity="0" Margin="80">
 
             <!-- Definimos el fondo acá adentro para poder bajarle la opacidad sin afectar al texto -->
@@ -83,6 +74,12 @@
                 <TextBlock Text="{Binding ElementName=TextoSubtitulo, Path=Text}" FontSize="30" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" Margin="2,2,0,0" />
                 <TextBlock x:Name="TextoSubtitulo" FontSize="30"
                    HorizontalAlignment="Center" TextAlignment="Center" />
+            </Grid>
+
+            <!-- Nombre del socio: abajo y más chico, con una sombra negra para que se lea sobre el video. -->
+            <Grid HorizontalAlignment="Center" Margin="0,-10,0,0">
+                <TextBlock Text="{Binding ElementName=TextoNombre, Path=Text}" FontSize="22" FontWeight="SemiBold" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" Margin="2,2,0,0" />
+                <TextBlock x:Name="TextoNombre" FontSize="22" FontWeight="SemiBold" Foreground="White" HorizontalAlignment="Center" TextAlignment="Center" Visibility="Collapsed" />
             </Grid>
         </StackPanel>
     </Grid>

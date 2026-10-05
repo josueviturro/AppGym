@@ -1,17 +1,15 @@
-using System;
-using System.IO;
-using System.Linq;
-using System.Runtime.InteropServices;
 using Microsoft.UI;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Media;
-using Microsoft.UI.Xaml.Media.Imaging;
+using System;
+using System.IO;
+using System.Runtime.InteropServices;
+using Windows.Foundation;
 using Windows.Graphics;
-using Windows.Media.Playback;
 using Windows.Media.Core;
-using Windows.Storage.Streams;
+using Windows.Media.Playback;
 using Windows.UI;
 using WinRT.Interop;
 
@@ -41,6 +39,7 @@ namespace Godzilla_Gym
         private readonly bool _hayVideoDenegado;
         private bool _videoDenegadoListo;
         private DispatcherQueueTimer? _timerVolverAIdle;
+        private TypedEventHandler<MediaPlayer, object>? _finVideoResultado;
 
         public AccessDisplayWindow()
         {
@@ -54,7 +53,7 @@ namespace Godzilla_Gym
 
             SetWindowIcon(windowHandle);
 
-            var rutaVideo = Path.Combine(AppContext.BaseDirectory, "Assets", "idle-loop.mp4");
+            var rutaVideo = Path.Combine(AppContext.BaseDirectory, "Assets", "LS_Protagonista_Idle.mp4");
             _hayVideoIdle = File.Exists(rutaVideo);
             if (_hayVideoIdle)
             {
@@ -82,7 +81,7 @@ namespace Godzilla_Gym
                 };
             }
 
-            var rutaConcedido = Path.Combine(AppContext.BaseDirectory, "Assets", "acceso-concedido.mp4");
+            var rutaConcedido = Path.Combine(AppContext.BaseDirectory, "Assets", "LS_Acceso_Autorizado.mp4");
             _hayVideoConcedido = File.Exists(rutaConcedido);
             if (_hayVideoConcedido)
             {
@@ -100,7 +99,7 @@ namespace Godzilla_Gym
                 };
             }
 
-            var rutaDenegado = Path.Combine(AppContext.BaseDirectory, "Assets", "acceso-denegado.mp4");
+            var rutaDenegado = Path.Combine(AppContext.BaseDirectory, "Assets", "LS_Acceso_Denegado.mp4");
             _hayVideoDenegado = File.Exists(rutaDenegado);
             if (_hayVideoDenegado)
             {
@@ -186,7 +185,6 @@ namespace Godzilla_Gym
             {
                 _timerVolverAIdle?.Stop();
                 ContenidoResultado.Visibility = Visibility.Collapsed;
-                ContenidoQR.Visibility = Visibility.Collapsed;
 
                 RootGrid.Background = new SolidColorBrush(ColorIdle);
                 IconoResultado.Text = "";
@@ -206,6 +204,8 @@ namespace Godzilla_Gym
 
                 if (_hayVideoIdle && _videoListo)
                 {
+                    // Siempre desde el principio: si no, retoma donde se había pausado.
+                    VideoIdle.MediaPlayer.PlaybackSession.Position = TimeSpan.Zero;
                     VideoIdle.Visibility = Visibility.Visible;
                     VideoIdle.MediaPlayer.Play();
                 }
@@ -234,9 +234,6 @@ namespace Godzilla_Gym
                 }
 
                 ContenidoResultado.Visibility = Visibility.Visible;
-                // Ancla el cartel abajo como "zócalo" sobre el video de acceso — MostrarMensaje()
-                // lo centra para su propio caso de uso y hay que restaurarlo acá.
-                ContenidoResultado.VerticalAlignment = VerticalAlignment.Bottom;
                 RootGrid.Background = new SolidColorBrush(concedido ? ColorConcedido : ColorDenegado);
 
                 // Si hay video para este resultado, reemplaza al ícono animado — el
@@ -248,110 +245,37 @@ namespace Godzilla_Gym
                 TextoResultado.Foreground = colorResultado;
                 TextoSubtitulo.Foreground = colorResultado;
 
-                TextoResultado.Text = concedido
-                    ? (string.IsNullOrWhiteSpace(nombre) ? "BIENVENIDO/A" : $"BIENVENIDO/A\n{nombre}")
-                    : "ACCESO DENEGADO";
+                TextoResultado.Text = concedido ? "BIENVENIDO/A" : "ACCESO DENEGADO";
+                TextoNombre.Text = concedido && !string.IsNullOrWhiteSpace(nombre) ? nombre : "";
+                TextoNombre.Visibility = string.IsNullOrEmpty(TextoNombre.Text) ? Visibility.Collapsed : Visibility.Visible;
                 TextoSubtitulo.Text = subtitulo;
+
+                EntradaStoryboard.Begin();
+
+                _timerVolverAIdle?.Stop();
+                _timerVolverAIdle = _dispatcherQueue.CreateTimer();
+                _timerVolverAIdle.IsRepeating = false;
 
                 if (videoDeResultado != null)
                 {
-                    videoDeResultado.MediaPlayer.PlaybackSession.Position = TimeSpan.Zero;
+                    // El cartel vuelve a idle cuando termina el video (respeta su duración).
+                    // El timer de abajo es solo una red de seguridad por si el video no termina.
+                    var reproductor = videoDeResultado.MediaPlayer;
+                    if (_finVideoResultado != null) reproductor.MediaEnded -= _finVideoResultado;
+                    _finVideoResultado = (_, _) => _dispatcherQueue.TryEnqueue(MostrarIdle);
+                    reproductor.MediaEnded += _finVideoResultado;
+
+                    reproductor.PlaybackSession.Position = TimeSpan.Zero;
                     videoDeResultado.Visibility = Visibility.Visible;
-                    videoDeResultado.MediaPlayer.Play();
+                    reproductor.Play();
+
+                    _timerVolverAIdle.Interval = TimeSpan.FromSeconds(15);
                 }
-
-                EntradaStoryboard.Begin();
-
-                _timerVolverAIdle?.Stop();
-                _timerVolverAIdle = _dispatcherQueue.CreateTimer();
-                _timerVolverAIdle.Interval = TimeSpan.FromSeconds(6);
-                _timerVolverAIdle.IsRepeating = false;
-                _timerVolverAIdle.Tick += (_, _) => MostrarIdle();
-                _timerVolverAIdle.Start();
-            });
-        }
-
-        // Muestra el QR de cobro (PNG en bytes) en el centro de la pantalla y se queda
-        // ahí hasta que MostrarMensaje() o MostrarIdle() lo reemplacen.
-        public void MostrarQR(byte[] qrPng, string monto)
-        {
-            _dispatcherQueue.TryEnqueue(async () =>
-            {
-                _timerVolverAIdle?.Stop();
-                ContenidoResultado.Visibility = Visibility.Collapsed;
-
-                if (_hayVideoIdle && _videoListo)
+                else
                 {
-                    VideoIdle.MediaPlayer.Pause();
-                    VideoIdle.Visibility = Visibility.Collapsed;
-                }
-                if (_hayVideoConcedido && _videoConcedidoListo)
-                {
-                    VideoConcedido.MediaPlayer.Pause();
-                    VideoConcedido.Visibility = Visibility.Collapsed;
-                }
-                if (_hayVideoDenegado && _videoDenegadoListo)
-                {
-                    VideoDenegado.MediaPlayer.Pause();
-                    VideoDenegado.Visibility = Visibility.Collapsed;
+                    _timerVolverAIdle.Interval = TimeSpan.FromSeconds(6);
                 }
 
-                RootGrid.Background = new SolidColorBrush(ColorIdle);
-                TextoQRMonto.Text = monto;
-
-                using var stream = new InMemoryRandomAccessStream();
-                using (var writer = new DataWriter(stream))
-                {
-                    writer.WriteBytes(qrPng);
-                    await writer.StoreAsync();
-                    await writer.FlushAsync();
-                    writer.DetachStream();
-                }
-                stream.Seek(0);
-
-                var bitmap = new BitmapImage();
-                await bitmap.SetSourceAsync(stream);
-                ImagenQR.Source = bitmap;
-
-                ContenidoQR.Visibility = Visibility.Visible;
-            });
-        }
-
-        // Pantalla de resultado genérica (pago confirmado / cancelado), independiente
-        // de MostrarResultado() que es específico del acceso por tag.
-        public void MostrarMensaje(bool positivo, string titulo, string subtitulo, int segundosAntesDeIdle = 6)
-        {
-            _dispatcherQueue.TryEnqueue(() =>
-            {
-                _timerVolverAIdle?.Stop();
-                ContenidoQR.Visibility = Visibility.Collapsed;
-
-                if (_hayVideoIdle && _videoListo)
-                {
-                    VideoIdle.MediaPlayer.Pause();
-                    VideoIdle.Visibility = Visibility.Collapsed;
-                }
-                VideoConcedido.Visibility = Visibility.Collapsed;
-                VideoDenegado.Visibility = Visibility.Collapsed;
-
-                ContenidoResultado.Visibility = Visibility.Visible;
-                ContenidoResultado.VerticalAlignment = VerticalAlignment.Center;
-                RootGrid.Background = new SolidColorBrush(positivo ? ColorConcedido : ColorDenegado);
-
-                IconoResultado.Visibility = Visibility.Visible;
-                IconoResultado.Text = positivo ? "✅" : "⏱️";
-
-                var color = positivo ? BrushConcedido : BrushDenegado;
-                TextoResultado.Foreground = color;
-                TextoSubtitulo.Foreground = color;
-                TextoResultado.Text = titulo;
-                TextoSubtitulo.Text = subtitulo;
-
-                EntradaStoryboard.Begin();
-
-                _timerVolverAIdle = _dispatcherQueue.CreateTimer();
-                _timerVolverAIdle.Interval = TimeSpan.FromSeconds(segundosAntesDeIdle);
-                _timerVolverAIdle.IsRepeating = false;
                 _timerVolverAIdle.Tick += (_, _) => MostrarIdle();
                 _timerVolverAIdle.Start();
             });

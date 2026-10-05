@@ -4,16 +4,16 @@ Sistema de gestión de escritorio para un gimnasio: control de acceso por hardwa
 
 ## Descripción
 
-Desarrollé una aplicación de escritorio para automatizar la gestión diaria de un gimnasio: alta y edición de socios, control de vencimientos y cuotas, venta de productos, y un reporte de ganancias diario/mensual/anual. Integré un lector de tags con Arduino para el control de acceso físico a las instalaciones y Mercado Pago para los cobros, con Supabase como base de datos en la nube. Soy el único desarrollador del proyecto, con mantenimiento y actualizaciones activas cada 1-2 semanas desde que entró en producción.
+Desarrollé una aplicación de escritorio para automatizar la gestión diaria de un gimnasio: alta y edición de socios, control de vencimientos y cuotas, venta de productos, y un reporte de ganancias diario/mensual/anual. Integré un lector de tags con Arduino para el control de acceso físico a las instalaciones, con Supabase como base de datos en la nube. Soy el único desarrollador del proyecto, con mantenimiento y actualizaciones activas cada 1-2 semanas desde que entró en producción.
 
 ## Tecnologías
 
-`C#` `.NET` `WinUI 3` `Supabase` `Arduino` `Mercado Pago`
+`C#` `.NET` `WinUI 3` `Supabase` `Arduino`
 
 ## Capturas
 
 ### Alta y edición de socios
-Formulario de perfil del socio (DNI, tag del llavero, datos de contacto y de emergencia) junto al estado de cuenta, con selección de plan, método de pago (efectivo o QR) y actualización de vencimiento. A la derecha, el panel de Control de Acceso permite probar la apertura del molinete, simular un acceso denegado y abrir la pantalla de acceso en standby, con el estado de la conexión Arduino siempre visible abajo.
+Formulario de perfil del socio (DNI, tag del llavero, datos de contacto y de emergencia) junto al estado de cuenta, con selección de plan, método de pago (efectivo o transferencia) y actualización de vencimiento. A la derecha, el panel de Control de Acceso permite probar la apertura del molinete, simular un acceso denegado y abrir la pantalla de acceso en standby, con el estado de la conexión Arduino siempre visible abajo.
 
 <img width="1349" height="751" alt="Formulario" src="docs/screenshots/Formulario.png" />
 

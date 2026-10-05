@@ -44,9 +44,7 @@ namespace Godzilla_Gym
         private readonly PagoService? _pagoService;
         private readonly PlanService? _planService;
         private readonly ProductoService? _productoService;
-        private readonly MercadoPagoService? _mercadoPagoService;
         private readonly string? _configError;
-        private string? _mercadoPagoError;
         private string? _dniCargado;
 
         private readonly DoorAccessService? _doorAccessService;
@@ -85,17 +83,6 @@ namespace Godzilla_Gym
             catch (Exception ex)
             {
                 _configError = ex.Message;
-            }
-
-            try
-            {
-                _mercadoPagoService = new MercadoPagoService();
-            }
-            catch (Exception ex)
-            {
-                // Sin Services/mercadopago.settings.json el cobro con QR queda inactivo,
-                // pero el resto de la app (efectivo, socios, etc.) sigue funcionando.
-                _mercadoPagoError = ex.Message;
             }
 
             try
@@ -771,7 +758,7 @@ namespace Godzilla_Gym
                     Monto = planSeleccionado.Precio,
                     FechaPago = DateTime.Now,
                     FechaVencimientoNueva = socio.FechaVencimiento,
-                    Transferencia = RbPagoQR.IsChecked == true,
+                    Transferencia = RbPagoTransferencia.IsChecked == true,
                 });
             }
             catch (Exception ex)
@@ -1608,7 +1595,6 @@ namespace Godzilla_Gym
             }
 
             var arancel = (CmbArancel.SelectedItem as ComboBoxItem)?.Content?.ToString();
-            var planSeleccionado = (CmbArancel.SelectedItem as ComboBoxItem)?.Tag as Plan;
             if (string.IsNullOrWhiteSpace(arancel))
             {
                 await ShowErrorAsync("Falta el plan", "Seleccioná el Plan / Arancel antes de actualizar el pago.");
@@ -1619,18 +1605,6 @@ namespace Godzilla_Gym
             var nuevoVencimiento = (vencimientoManual.HasValue && vencimientoManual.Value != socioActual.FechaVencimiento?.Date)
                 ? vencimientoManual.Value
                 : DateTime.Today.AddMonths(1);
-
-            if (RbPagoQR.IsChecked == true)
-            {
-                if (planSeleccionado == null)
-                {
-                    await ShowErrorAsync("Falta el plan", "No se pudo determinar el precio del plan seleccionado.");
-                    return;
-                }
-
-                await CobrarConQRYActualizarAsync(socioActual, arancel, planSeleccionado.Precio, nuevoVencimiento);
-                return;
-            }
 
             var confirmado = await ConfirmAsync(
                 "Actualizar pago",
@@ -1661,102 +1635,6 @@ namespace Godzilla_Gym
             {
                 await ShowErrorAsync("Error al actualizar el pago", ex.Message);
             }
-        }
-
-        // Genera el QR de Mercado Pago, lo muestra en el segundo monitor, y espera la
-        // confirmación del pago antes de renovar el vencimiento — a diferencia del pago
-        // en efectivo/manual, acá no se actualiza nada hasta que Mercado Pago confirme
-        // que la plata realmente entró.
-        private async Task CobrarConQRYActualizarAsync(Socio socioActual, string arancel, decimal monto, DateTime nuevoVencimiento)
-        {
-            if (_mercadoPagoService == null)
-            {
-                await ShowErrorAsync(
-                    "Mercado Pago no configurado",
-                    _mercadoPagoError ?? "Falta Services/mercadopago.settings.json con el Access Token.");
-                return;
-            }
-
-            var dni = socioActual.Dni;
-            var referencia = $"mensualidad-{dni}-{DateTime.Now:yyyyMMddHHmmssfff}";
-
-            string initPoint;
-            try
-            {
-                initPoint = await _mercadoPagoService.CrearPreferenciaAsync(
-                    $"Cuota {arancel} - {socioActual.Nombres} {socioActual.Apellido}", monto, referencia);
-            }
-            catch (Exception ex)
-            {
-                await ShowErrorAsync("Error al generar el QR", ex.Message);
-                return;
-            }
-
-            var qrPng = GenerarPngQR(initPoint);
-            _accessDisplayWindow?.MostrarQR(qrPng, FormatearMonto(monto));
-
-            var pagado = false;
-            try
-            {
-                var limite = DateTime.Now.AddMinutes(5);
-                while (DateTime.Now < limite)
-                {
-                    await Task.Delay(3000);
-                    var estado = await _mercadoPagoService.BuscarEstadoPagoAsync(referencia);
-                    if (estado == "approved")
-                    {
-                        pagado = true;
-                        break;
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                _accessDisplayWindow?.MostrarMensaje(false, "ERROR", "No se pudo confirmar el pago.");
-                await ShowErrorAsync("Error al confirmar el pago", ex.Message);
-                return;
-            }
-
-            if (!pagado)
-            {
-                _accessDisplayWindow?.MostrarMensaje(false, "PAGO NO RECIBIDO", "Se venció el tiempo de espera del QR.");
-                await ShowErrorAsync("Sin confirmación", "No se detectó el pago dentro del tiempo de espera. Probá de nuevo.");
-                return;
-            }
-
-            try
-            {
-                await _socioService!.UpdateVencimientoAsync(dni, nuevoVencimiento, arancel);
-                DpVencimiento.Date = new DateTimeOffset(nuevoVencimiento);
-
-                await RegistrarPagoSiCorrespondeAsync(new Socio
-                {
-                    Dni = dni,
-                    Nombres = socioActual.Nombres,
-                    Apellido = socioActual.Apellido,
-                    Arancel = arancel,
-                    FechaVencimiento = nuevoVencimiento,
-                });
-
-                _accessDisplayWindow?.MostrarMensaje(true, "PAGO RECIBIDO", $"{socioActual.Nombres} {socioActual.Apellido} — cuota renovada");
-
-                if (TabSocios.IsChecked == true)
-                {
-                    await RefreshSociosAsync();
-                }
-            }
-            catch (Exception ex)
-            {
-                await ShowErrorAsync("Pago recibido, pero hubo un error al actualizar", ex.Message);
-            }
-        }
-
-        private static byte[] GenerarPngQR(string texto)
-        {
-            using var generador = new QRCoder.QRCodeGenerator();
-            using var datosQR = generador.CreateQrCode(texto, QRCoder.QRCodeGenerator.ECCLevel.Q);
-            var pngQR = new QRCoder.PngByteQRCode(datosQR);
-            return pngQR.GetGraphic(20);
         }
 
         private void AbrirPantallaAcceso()

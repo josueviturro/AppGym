@@ -7,4 +7,3 @@ obj/
 ## Credenciales locales (no deben subirse al repo)
 Services/supabase.settings.json
 Services/door.settings.json
-Services/mercadopago.settings.json
