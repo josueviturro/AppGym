@@ -31,20 +31,30 @@ namespace Godzilla_Gym
             _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", settings.AnonKey);
         }
 
-        public async Task<List<Socio>> GetAllAsync()
-        {
-            var response = await _http.GetAsync("socios?select=*&order=apellido");
-            response.EnsureSuccessStatusCode();
-            return await response.Content.ReadFromJsonAsync<List<Socio>>(JsonOptions) ?? new List<Socio>();
-        }
+        // El dni desempata el orden: sin una clave única, al paginar se pueden repetir
+        // o saltear filas con el mismo apellido.
+        public Task<List<Socio>> GetAllAsync() => GetTodasLasPaginasAsync("socios?select=*&order=apellido,dni");
 
-        public async Task<List<Socio>> SearchAsync(string query)
+        public Task<List<Socio>> SearchAsync(string query)
         {
             var q = Uri.EscapeDataString(query ?? string.Empty);
             var filter = $"or=(dni.ilike.*{q}*,nombres.ilike.*{q}*,apellido.ilike.*{q}*)";
-            var response = await _http.GetAsync($"socios?{filter}&select=*&order=apellido");
-            response.EnsureSuccessStatusCode();
-            return await response.Content.ReadFromJsonAsync<List<Socio>>(JsonOptions) ?? new List<Socio>();
+            return GetTodasLasPaginasAsync($"socios?{filter}&select=*&order=apellido,dni");
+        }
+
+        // Supabase devuelve como máximo 1000 filas por consulta, así que se piden de a
+        // páginas hasta que una venga vacía. Sin esto la lista quedaba cortada en 1000.
+        private async Task<List<Socio>> GetTodasLasPaginasAsync(string consulta)
+        {
+            var todas = new List<Socio>();
+            while (true)
+            {
+                var response = await _http.GetAsync($"{consulta}&offset={todas.Count}");
+                response.EnsureSuccessStatusCode();
+                var pagina = await response.Content.ReadFromJsonAsync<List<Socio>>(JsonOptions) ?? new List<Socio>();
+                if (pagina.Count == 0) return todas;
+                todas.AddRange(pagina);
+            }
         }
 
         public async Task<Socio> GetByTagAsync(string tag)

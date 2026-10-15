@@ -46,29 +46,41 @@ namespace Godzilla_Gym
             }
         }
 
-        public async Task<List<Pago>> GetHistorialPorDniAsync(string dni)
+        // El id desempata el orden: hay muchos pagos con la misma fecha_pago, y sin una
+        // clave única al paginar se pueden repetir o saltear filas.
+        public Task<List<Pago>> GetHistorialPorDniAsync(string dni)
         {
             var d = Uri.EscapeDataString(dni);
-            var response = await _http.GetAsync($"pagos?socio_dni=eq.{d}&select=*&order=fecha_pago.desc");
-            response.EnsureSuccessStatusCode();
-            return await response.Content.ReadFromJsonAsync<List<Pago>>(JsonOptions) ?? new List<Pago>();
+            return GetTodasLasPaginasAsync($"pagos?socio_dni=eq.{d}&select=*&order=fecha_pago.desc,id.desc");
         }
 
-        public async Task<List<Pago>> GetPagosDesdeAsync(DateTime desde)
+        public Task<List<Pago>> GetPagosDesdeAsync(DateTime desde)
         {
             var fecha = Uri.EscapeDataString(desde.ToString("yyyy-MM-dd"));
-            var response = await _http.GetAsync($"pagos?fecha_pago=gte.{fecha}&select=*&order=fecha_pago.desc");
-            response.EnsureSuccessStatusCode();
-            return await response.Content.ReadFromJsonAsync<List<Pago>>(JsonOptions) ?? new List<Pago>();
+            return GetTodasLasPaginasAsync($"pagos?fecha_pago=gte.{fecha}&select=*&order=fecha_pago.desc,id.desc");
         }
 
-        public async Task<List<Pago>> GetPagosPorDiaAsync(DateTime dia)
+        public Task<List<Pago>> GetPagosPorDiaAsync(DateTime dia)
         {
             var desde = Uri.EscapeDataString(dia.Date.ToString("yyyy-MM-dd"));
             var hasta = Uri.EscapeDataString(dia.Date.AddDays(1).ToString("yyyy-MM-dd"));
-            var response = await _http.GetAsync($"pagos?fecha_pago=gte.{desde}&fecha_pago=lt.{hasta}&select=*&order=fecha_pago.desc");
-            response.EnsureSuccessStatusCode();
-            return await response.Content.ReadFromJsonAsync<List<Pago>>(JsonOptions) ?? new List<Pago>();
+            return GetTodasLasPaginasAsync($"pagos?fecha_pago=gte.{desde}&fecha_pago=lt.{hasta}&select=*&order=fecha_pago.desc,id.desc");
+        }
+
+        // Supabase devuelve como máximo 1000 filas por consulta, así que se piden de a
+        // páginas hasta que una venga vacía. Sin esto el total anual sumaba solo los
+        // primeros 1000 pagos.
+        private async Task<List<Pago>> GetTodasLasPaginasAsync(string consulta)
+        {
+            var todos = new List<Pago>();
+            while (true)
+            {
+                var response = await _http.GetAsync($"{consulta}&offset={todos.Count}");
+                response.EnsureSuccessStatusCode();
+                var pagina = await response.Content.ReadFromJsonAsync<List<Pago>>(JsonOptions) ?? new List<Pago>();
+                if (pagina.Count == 0) return todos;
+                todos.AddRange(pagina);
+            }
         }
     }
 }

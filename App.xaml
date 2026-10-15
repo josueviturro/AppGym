@@ -15,7 +15,14 @@
             <!-- Paleta de colores Godzilla Gym -->
             <SolidColorBrush x:Key="BrandOrangeBrush" Color="#FF3B00" />
             <SolidColorBrush x:Key="BrandRedBrush" Color="#B21F00" />
-            <SolidColorBrush x:Key="BgAppBrush" Color="#0A0A0B" />
+            <!-- Fondo de la ventana principal: degradé rojo brasa oscuro (tono de la
+                 marca) que termina en negro. Las tarjetas son gris frío, así que
+                 resaltan sobre este fondo cálido en vez de confundirse con él. -->
+            <LinearGradientBrush x:Key="BgAppBrush" StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Color="#3A140C" Offset="0" />
+                <GradientStop Color="#1E0C08" Offset="0.5" />
+                <GradientStop Color="#0E0908" Offset="1" />
+            </LinearGradientBrush>
             <SolidColorBrush x:Key="BgPanelBrush" Color="#121214" />
             <SolidColorBrush x:Key="BgInputBrush" Color="#1A1A1E" />
             <SolidColorBrush x:Key="BorderColorBrush" Color="#2A2A35" />

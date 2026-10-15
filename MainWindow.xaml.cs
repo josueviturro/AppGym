@@ -9,6 +9,7 @@ using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Navigation;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -89,22 +90,18 @@ namespace Godzilla_Gym
             {
                 _doorAccessService = new DoorAccessService(DispatcherQueue);
                 _doorAccessService.TagScanned += DoorAccessService_TagScanned;
+                _doorAccessService.ConnectionChanged += ActualizarEstadoArduino;
                 Closed += (_, _) => _doorAccessService?.Dispose();
             }
-            catch
+            catch (Exception ex)
             {
-                // Arduino no conectado o puerto COM no disponible todavía: el control de
-                // acceso por tag queda inactivo, pero el resto de la app sigue funcionando.
+                // Esto solo pasa si falta Services/door.settings.json: ahí sí es un
+                // problema de configuración, no de conexión, y no hay nada que reintentar.
                 _doorAccessService = null;
+                Debug.WriteLine($"DoorAccessService no se pudo crear: {ex.Message}");
             }
 
-            if (_doorAccessService != null)
-            {
-                DotEstadoArduino.Fill = (SolidColorBrush)Application.Current.Resources["AccentGreenBrush"];
-                TxtEstadoArduino.Text = "ARDUINO: CONECTADO";
-                DotEstadoArduino2.Fill = (SolidColorBrush)Application.Current.Resources["AccentGreenBrush"];
-                TxtEstadoArduino2.Text = "ARDUINO: CONECTADO";
-            }
+            ActualizarEstadoArduino(_doorAccessService?.Conectado ?? false);
 
             AbrirPantallaAcceso();
             Closed += (_, _) => _accessDisplayWindow?.Close();
@@ -133,7 +130,23 @@ namespace Godzilla_Gym
             _ = RefreshPlanesAsync();
             BtnExportarSocios.Click += BtnExportarSocios_Click;
 
+            MostrarVacio(HistorialRows, "🔍", "Buscá un socio arriba para ver su historial de pagos.");
+
             TabFormulario.IsChecked = true;
+        }
+
+        // Se llama al arrancar (con el estado actual) y cada vez que el Arduino se
+        // conecta o se desconecta, para que el indicador de la barra lateral y el de
+        // la columna "Estado del Sistema" siempre reflejen la conexión real.
+        private void ActualizarEstadoArduino(bool conectado)
+        {
+            var color = (SolidColorBrush)Application.Current.Resources[conectado ? "AccentGreenBrush" : "AccentRedBrush"];
+            var texto = conectado ? "ARDUINO: CONECTADO" : "ARDUINO: SIN CONEXIÓN";
+
+            DotEstadoArduino.Fill = color;
+            TxtEstadoArduino.Text = texto;
+            DotEstadoArduino2.Fill = color;
+            TxtEstadoArduino2.Text = texto;
         }
 
         private void SetWindowIcon(IntPtr windowHandle)
@@ -425,6 +438,7 @@ namespace Godzilla_Gym
         {
             if (!await EnsureServiceReadyAsync()) return;
 
+            MostrarCargando(SociosRows);
             try
             {
                 _sociosCache = await _socioService!.GetAllAsync();
@@ -437,6 +451,7 @@ namespace Godzilla_Gym
             }
             catch (Exception ex)
             {
+                MostrarVacio(SociosRows, "⚠️", "No se pudieron cargar los socios.");
                 await ShowErrorAsync("Error al cargar socios", ex.Message);
             }
         }
@@ -467,6 +482,62 @@ namespace Godzilla_Gym
         }
 
 
+        // ---------------------------------------------------------------------
+        // Detalles visuales de las tablas: filas alternadas, resaltado al pasar
+        // el mouse, mensaje cuando no hay datos e indicador de carga.
+        // ---------------------------------------------------------------------
+        private static readonly SolidColorBrush FondoFilaAlterna = new(Color.FromArgb(10, 255, 255, 255));
+        private static readonly SolidColorBrush FondoFilaHover = new(Color.FromArgb(30, 255, 59, 0));
+        private static readonly SolidColorBrush FondoFilaVencida = new(Color.FromArgb(40, 232, 17, 35));
+
+        // fondoFijo (por ejemplo el rojo de los socios vencidos) tiene prioridad sobre
+        // el alternado. El fondo transparente hace que toda la fila reaccione al mouse.
+        private static void DecorarFila(Panel fila, int indice, Brush? fondoFijo = null)
+        {
+            Brush fondoBase = fondoFijo ?? (indice % 2 == 1 ? FondoFilaAlterna : new SolidColorBrush(Colors.Transparent));
+            fila.Background = fondoBase;
+            fila.PointerEntered += (_, _) => fila.Background = FondoFilaHover;
+            fila.PointerExited += (_, _) => fila.Background = fondoBase;
+        }
+
+        private static void MostrarVacio(Panel contenedor, string icono, string mensaje)
+        {
+            contenedor.Children.Clear();
+            var panel = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(24, 48, 24, 48), Spacing = 10 };
+            panel.Children.Add(new TextBlock { Text = icono, FontSize = 40, HorizontalAlignment = HorizontalAlignment.Center, Opacity = 0.85 });
+            panel.Children.Add(new TextBlock
+            {
+                Text = mensaje,
+                FontSize = 15,
+                Foreground = (SolidColorBrush)Application.Current.Resources["TextMutedBrush"],
+                HorizontalAlignment = HorizontalAlignment.Center,
+                TextAlignment = TextAlignment.Center,
+                TextWrapping = TextWrapping.Wrap,
+            });
+            contenedor.Children.Add(panel);
+        }
+
+        private static void MostrarCargando(Panel contenedor)
+        {
+            contenedor.Children.Clear();
+            var panel = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(24, 48, 24, 48), Spacing = 12 };
+            panel.Children.Add(new ProgressRing
+            {
+                IsActive = true,
+                Width = 36,
+                Height = 36,
+                Foreground = (SolidColorBrush)Application.Current.Resources["BrandOrangeBrush"],
+            });
+            panel.Children.Add(new TextBlock
+            {
+                Text = "Cargando...",
+                FontSize = 14,
+                Foreground = (SolidColorBrush)Application.Current.Resources["TextMutedBrush"],
+                HorizontalAlignment = HorizontalAlignment.Center,
+            });
+            contenedor.Children.Add(panel);
+        }
+
         private void RenderSociosRows(List<Socio> socios)
         {
             if (SociosRows == null)
@@ -474,14 +545,21 @@ namespace Godzilla_Gym
 
             SociosRows.Children.Clear();
 
+            if (socios.Count == 0)
+            {
+                var hayFiltro = FiltroSociosActivos?.IsChecked == true || FiltroSociosNoActivos?.IsChecked == true;
+                MostrarVacio(SociosRows, "👥", hayFiltro && _sociosCache.Count > 0
+                    ? "No hay socios con este filtro."
+                    : "Todavía no hay socios cargados.");
+                return;
+            }
+
+            var indice = 0;
             foreach (var socio in socios)
             {
                 var vencido = !socio.FechaVencimiento.HasValue || socio.FechaVencimiento.Value.Date < DateTime.Today;
-                var row = new StackPanel
-                {
-                    Orientation = Orientation.Horizontal,
-                    Background = vencido ? new SolidColorBrush(Color.FromArgb(40, 232, 17, 35)) : null,
-                };
+                var row = new StackPanel { Orientation = Orientation.Horizontal };
+                DecorarFila(row, indice++, vencido ? FondoFilaVencida : null);
                 row.Children.Add(BuildMemberCell(socio, 300));
                 row.Children.Add(BuildCell(socio.Dni, 130));
                 row.Children.Add(BuildPlanPillCell(socio.Arancel, 170));
@@ -971,6 +1049,7 @@ namespace Godzilla_Gym
                 return;
             }
 
+            MostrarCargando(HistorialRows);
             try
             {
                 var pagos = await _pagoService.GetHistorialPorDniAsync(socio.Dni);
@@ -978,6 +1057,7 @@ namespace Godzilla_Gym
             }
             catch (Exception ex)
             {
+                MostrarVacio(HistorialRows, "⚠️", "No se pudo cargar el historial.");
                 await ShowErrorAsync("Error al cargar historial", ex.Message);
             }
         }
@@ -986,9 +1066,17 @@ namespace Godzilla_Gym
         {
             HistorialRows.Children.Clear();
 
+            if (pagos.Count == 0)
+            {
+                MostrarVacio(HistorialRows, "🧾", "Este socio todavía no tiene pagos registrados.");
+                return;
+            }
+
+            var indice = 0;
             foreach (var pago in pagos)
             {
                 var row = new StackPanel { Orientation = Orientation.Horizontal };
+                DecorarFila(row, indice++);
                 row.Children.Add(BuildCell(pago.FechaPago.ToString("dd/MM/yyyy HH:mm"), 230));
                 row.Children.Add(BuildCell(pago.Arancel, 250));
                 row.Children.Add(BuildCell(FormatearMonto(pago.Monto), 170));
@@ -1006,6 +1094,7 @@ namespace Godzilla_Gym
                 return;
             }
 
+            MostrarCargando(GananciasRows);
             try
             {
                 var desde = new DateTime(DateTime.Today.Year, 1, 1);
@@ -1023,17 +1112,26 @@ namespace Godzilla_Gym
             }
             catch (Exception ex)
             {
+                MostrarVacio(GananciasRows, "⚠️", "No se pudieron cargar las ganancias.");
                 await ShowErrorAsync("Error al cargar ganancias", ex.Message);
             }
         }
 
-        private void RenderGananciasRows(List<Pago> pagos)
+        private void RenderGananciasRows(List<Pago> pagos, string mensajeVacio = "Todavía no hay pagos registrados este año.")
         {
             GananciasRows.Children.Clear();
 
+            if (pagos.Count == 0)
+            {
+                MostrarVacio(GananciasRows, "💰", mensajeVacio);
+                return;
+            }
+
+            var indice = 0;
             foreach (var pago in pagos)
             {
                 var row = new StackPanel { Orientation = Orientation.Horizontal };
+                DecorarFila(row, indice++);
                 row.Children.Add(BuildCell(pago.FechaPago.ToString("dd/MM/yyyy HH:mm"), 230));
                 row.Children.Add(BuildCell(pago.SocioNombre, 210));
                 row.Children.Add(BuildCell(pago.Arancel, 250));
@@ -1053,15 +1151,17 @@ namespace Godzilla_Gym
                 return;
             }
 
+            MostrarCargando(GananciasRows);
             try
             {
                 var dia = args.NewDate.Value.DateTime;
                 var pagosDelDia = await _pagoService.GetPagosPorDiaAsync(dia);
-                RenderGananciasRows(pagosDelDia);
+                RenderGananciasRows(pagosDelDia, $"No hubo pagos el {dia:dd/MM/yyyy}.");
                 TxtFiltroGananciasTotal.Text = $"Total del {dia:dd/MM/yyyy}: {FormatearMonto(pagosDelDia.Sum(p => p.Monto))} ({pagosDelDia.Count} pago(s))";
             }
             catch (Exception ex)
             {
+                MostrarVacio(GananciasRows, "⚠️", "No se pudieron cargar los pagos de ese día.");
                 await ShowErrorAsync("Error al filtrar", ex.Message);
             }
         }
@@ -1172,6 +1272,7 @@ namespace Godzilla_Gym
                 return;
             }
 
+            MostrarCargando(ProductosRows);
             try
             {
                 var productos = await _productoService.GetAllAsync();
@@ -1179,6 +1280,7 @@ namespace Godzilla_Gym
             }
             catch (Exception ex)
             {
+                MostrarVacio(ProductosRows, "⚠️", "No se pudieron cargar los productos.");
                 await ShowErrorAsync("Error al cargar productos", ex.Message);
             }
         }
@@ -1187,9 +1289,17 @@ namespace Godzilla_Gym
         {
             ProductosRows.Children.Clear();
 
+            if (productos.Count == 0)
+            {
+                MostrarVacio(ProductosRows, "🛒", "Todavía no hay productos. Creá el primero arriba.");
+                return;
+            }
+
+            var indice = 0;
             foreach (var producto in productos)
             {
                 var row = new Grid();
+                DecorarFila(row, indice++);
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star) });
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
