@@ -98,7 +98,7 @@ namespace Godzilla_Gym
                 // Esto solo pasa si falta Services/door.settings.json: ahí sí es un
                 // problema de configuración, no de conexión, y no hay nada que reintentar.
                 _doorAccessService = null;
-                Debug.WriteLine($"DoorAccessService no se pudo crear: {ex.Message}");
+                Logger.Error("[Arduino] No se pudo crear el servicio de acceso (¿falta door.settings.json?)", ex);
             }
 
             ActualizarEstadoArduino(_doorAccessService?.Conectado ?? false);
@@ -177,6 +177,7 @@ namespace Godzilla_Gym
             HistorialTab.Visibility = checkedTab == TabHistorial ? Visibility.Visible : Visibility.Collapsed;
             GananciasTab.Visibility = checkedTab == TabGanancias ? Visibility.Visible : Visibility.Collapsed;
             ProductosTab.Visibility = checkedTab == TabProductos ? Visibility.Visible : Visibility.Collapsed;
+            RegistroTab.Visibility = checkedTab == TabRegistro ? Visibility.Visible : Visibility.Collapsed;
 
             if (checkedTab == TabFormulario)
             {
@@ -203,6 +204,12 @@ namespace Godzilla_Gym
                 TxtViewTitle.Text = "PRODUCTOS";
                 TxtViewSubtitle.Text = "Catálogo y venta de productos";
             }
+            else if (checkedTab == TabRegistro)
+            {
+                TxtViewTitle.Text = "REGISTRO";
+                TxtViewSubtitle.Text = "Consola de eventos y errores del sistema (se actualiza en vivo)";
+                CargarRegistro();
+            }
 
             HeaderSearchPanel.Visibility = (checkedTab == TabFormulario || checkedTab == TabSocios)
                 ? Visibility.Visible
@@ -219,6 +226,104 @@ namespace Godzilla_Gym
             else if (checkedTab == TabProductos)
             {
                 await RefreshProductosAsync();
+            }
+        }
+
+        // ---------------------------------------------------------------------
+        // Consola de registro (pestaña REGISTRO)
+        // ---------------------------------------------------------------------
+        private const int MaxEntradasRegistro = 1500;
+        private readonly List<string> _entradasRegistro = new();
+        private bool _registroSuscripto;
+
+        // Cada entrada empieza con la fecha; las líneas siguientes (por ejemplo el
+        // detalle de una excepción) pertenecen a la entrada anterior.
+        private static bool EsErrorOAviso(string entrada) =>
+            entrada.Contains("[ERROR]", StringComparison.Ordinal) || entrada.Contains("[AVISO]", StringComparison.Ordinal);
+
+        private void CargarRegistro()
+        {
+            TxtRegistroRuta.Text = $"Archivo: {Logger.ArchivoDeHoy}";
+            _entradasRegistro.Clear();
+
+            try
+            {
+                if (File.Exists(Logger.ArchivoDeHoy))
+                {
+                    using var stream = new FileStream(Logger.ArchivoDeHoy, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                    using var reader = new StreamReader(stream);
+                    string? linea;
+                    while ((linea = reader.ReadLine()) != null)
+                    {
+                        var empiezaEntrada = linea.Length > 10 && char.IsDigit(linea[0]) && linea[4] == '-' && linea[7] == '-';
+                        if (empiezaEntrada || _entradasRegistro.Count == 0) _entradasRegistro.Add(linea);
+                        else _entradasRegistro[^1] += Environment.NewLine + linea;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _entradasRegistro.Add($"(No se pudo leer el archivo de registro: {ex.Message})");
+            }
+
+            if (_entradasRegistro.Count > MaxEntradasRegistro)
+                _entradasRegistro.RemoveRange(0, _entradasRegistro.Count - MaxEntradasRegistro);
+
+            if (!_registroSuscripto)
+            {
+                _registroSuscripto = true;
+                Logger.LineaAgregada += linea => DispatcherQueue.TryEnqueue(() => AgregarAlRegistro(linea));
+            }
+
+            MostrarRegistro();
+        }
+
+        private void AgregarAlRegistro(string entrada)
+        {
+            _entradasRegistro.Add(entrada);
+            if (_entradasRegistro.Count > MaxEntradasRegistro) _entradasRegistro.RemoveAt(0);
+
+            if (RegistroTab.Visibility == Visibility.Visible) MostrarRegistro();
+        }
+
+        private void MostrarRegistro()
+        {
+            var soloErrores = ChkRegistroSoloErrores.IsChecked == true;
+            var visibles = soloErrores ? _entradasRegistro.Where(EsErrorOAviso) : _entradasRegistro;
+            var texto = string.Join(Environment.NewLine, visibles);
+
+            TxtRegistro.Text = texto.Length > 0
+                ? texto
+                : (soloErrores ? "Sin errores ni avisos hoy. 👍" : "Todavía no hay eventos registrados hoy.");
+
+            // Bajar al final para ver lo último.
+            ScrollRegistro.UpdateLayout();
+            ScrollRegistro.ChangeView(null, ScrollRegistro.ScrollableHeight, null, true);
+        }
+
+        private void ChkRegistroSoloErrores_Changed(object sender, RoutedEventArgs e)
+        {
+            if (RegistroTab != null && TxtRegistro != null) MostrarRegistro();
+        }
+
+        private void BtnRegistroActualizar_Click(object sender, RoutedEventArgs e) => CargarRegistro();
+
+        private void BtnRegistroCopiar_Click(object sender, RoutedEventArgs e)
+        {
+            var paquete = new Windows.ApplicationModel.DataTransfer.DataPackage();
+            paquete.SetText(TxtRegistro.Text);
+            Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(paquete);
+        }
+
+        private void BtnRegistroAbrirCarpeta_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                Process.Start(new ProcessStartInfo("explorer.exe", $"\"{Logger.Carpeta}\"") { UseShellExecute = true });
+            }
+            catch (Exception ex)
+            {
+                Logger.Error("No se pudo abrir la carpeta de registros", ex);
             }
         }
 
@@ -258,7 +363,11 @@ namespace Godzilla_Gym
             return false;
         }
 
-        private Task ShowErrorAsync(string title, string message) => MostrarDialogoAsync(title, message);
+        private Task ShowErrorAsync(string title, string message)
+        {
+            Logger.Error($"Mensaje de error mostrado: {title} — {message}");
+            return MostrarDialogoAsync(title, message);
+        }
 
         private Task ShowExitoAsync(string mensaje) => MostrarDialogoAsync("Listo", mensaje);
 
@@ -1639,14 +1748,16 @@ namespace Godzilla_Gym
                 var nombreCompleto = socio == null ? "" : $"{socio.Nombres} {socio.Apellido}" 
                 ;
                 var subtitulo = socio == null ? "Tag no registrado" : alDia ? $"VENCIMIENTO: {fechaFormateada}" : "Cuota vencida";
+                Logger.Info($"[Acceso] Tag {tagId}: {(alDia ? "CONCEDIDO" : "DENEGADO")} — {(socio == null ? "tag no registrado" : $"{nombreCompleto}, {subtitulo}")}");
                 _accessDisplayWindow?.MostrarResultado(alDia, nombreCompleto, subtitulo);
 
                 await MostrarAccesoAsync(concedido: alDia, socio);
             }
-            catch (Exception)
+            catch (Exception ex)
             {
                 // Ante cualquier falla (Supabase caído, error de red, etc.) la puerta se
                 // mantiene cerrada — nunca se abre "por las dudas".
+                Logger.Error($"[Acceso] Error al procesar el tag {tagId} (la puerta queda cerrada)", ex);
                 try { await _doorAccessService!.SendDenyAsync(); } catch { }
             }
         }

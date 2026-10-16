@@ -35,6 +35,21 @@ namespace Godzilla_Gym
         public App()
         {
             InitializeComponent();
+
+            Logger.LimpiarViejos();
+            Logger.Info($"===== Inicio de Godzilla Gym (logs en {Logger.Carpeta}) =====");
+
+            // Cualquier error que no esté atrapado en otro lado queda registrado acá,
+            // aunque después cierre la app.
+            UnhandledException += (_, e) =>
+                Logger.Error("Error no controlado en la interfaz", e.Exception);
+            AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+                Logger.Error($"Error no controlado (la app se cierra: {e.IsTerminating})", e.ExceptionObject as Exception);
+            System.Threading.Tasks.TaskScheduler.UnobservedTaskException += (_, e) =>
+            {
+                Logger.Error("Error no controlado en una tarea en segundo plano", e.Exception);
+                e.SetObserved();
+            };
         }
 
         /// <summary>

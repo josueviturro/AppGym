@@ -50,6 +50,9 @@
                         <RadioButton x:Name="TabProductos" GroupName="MainTabs" Style="{StaticResource SidebarNavItemStyle}" Checked="Tab_Checked" Tag="🛒">
                             <TextBlock Text="PRODUCTOS" TextWrapping="Wrap" Width="164" />
                         </RadioButton>
+                        <RadioButton x:Name="TabRegistro" GroupName="MainTabs" Style="{StaticResource SidebarNavItemStyle}" Checked="Tab_Checked" Tag="🖥️">
+                            <TextBlock Text="REGISTRO" TextWrapping="Wrap" Width="164" />
+                        </RadioButton>
                     </StackPanel>
 
                     <!-- Estado de conexión -->
@@ -746,6 +749,47 @@
 
                             <StackPanel x:Name="ProductosRows" Grid.Row="1" />
                         </Grid>
+                    </ScrollViewer>
+                </Border>
+            </Grid>
+
+            <!-- Consola de registro: eventos y errores en vivo -->
+            <Grid x:Name="RegistroTab" Grid.Row="1" Visibility="Collapsed" Margin="32,0,32,32">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <Grid Grid.Row="0" Margin="0,0,0,12" ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <TextBlock x:Name="TxtRegistroRuta" Grid.Column="0" Style="{StaticResource FieldLabelStyle}" VerticalAlignment="Center" Margin="0" TextWrapping="Wrap" />
+                    <CheckBox x:Name="ChkRegistroSoloErrores" Grid.Column="1" Content="Solo errores y avisos" VerticalAlignment="Center" Checked="ChkRegistroSoloErrores_Changed" Unchecked="ChkRegistroSoloErrores_Changed" />
+                    <Button x:Name="BtnRegistroActualizar" Grid.Column="2" Style="{StaticResource SecondaryActionButtonStyle}" Click="BtnRegistroActualizar_Click">
+                        <TextBlock Text="🔄 ACTUALIZAR" />
+                    </Button>
+                    <Button x:Name="BtnRegistroCopiar" Grid.Column="3" Style="{StaticResource SecondaryActionButtonStyle}" Click="BtnRegistroCopiar_Click">
+                        <TextBlock Text="📋 COPIAR" />
+                    </Button>
+                    <Button x:Name="BtnRegistroAbrirCarpeta" Grid.Column="4" Style="{StaticResource SecondaryActionButtonStyle}" Click="BtnRegistroAbrirCarpeta_Click">
+                        <TextBlock Text="📂 ABRIR CARPETA" />
+                    </Button>
+                </Grid>
+
+                <Border Grid.Row="1" Background="#0B0B0D" BorderBrush="{StaticResource BorderColorBrush}" BorderThickness="1" CornerRadius="12" Padding="4">
+                    <ScrollViewer x:Name="ScrollRegistro" HorizontalScrollBarVisibility="Auto" HorizontalScrollMode="Enabled" VerticalScrollBarVisibility="Auto" Padding="10,8">
+                        <TextBlock x:Name="TxtRegistro"
+                                   IsTextSelectionEnabled="True"
+                                   TextWrapping="NoWrap"
+                                   FontFamily="Consolas"
+                                   FontSize="13"
+                                   Foreground="#C8F7C5" />
                     </ScrollViewer>
                 </Border>
             </Grid>
