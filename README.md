@@ -1,42 +1,26 @@
-# Godzilla Gym
+# AppGym
 
-Sistema de gestión de escritorio para un gimnasio: control de acceso por hardware, cobro de cuotas y venta de productos, y administración de socios, todo desde una sola aplicación.
+Sistema de gestión de escritorio para gimnasios: control de acceso por hardware, cobro de cuotas, venta de productos y administración de socios, todo desde una sola aplicación.
 
-## Descripción
+## Funcionalidades
 
-Desarrollé una aplicación de escritorio para automatizar la gestión diaria de un gimnasio: alta y edición de socios, control de vencimientos y cuotas, venta de productos, y un reporte de ganancias diario/mensual/anual. Integré un lector de tags con Arduino para el control de acceso físico a las instalaciones, con Supabase como base de datos en la nube. Soy el único desarrollador del proyecto, con mantenimiento y actualizaciones activas cada 1-2 semanas desde que entró en producción.
+- **Socios (lista + ficha):** búsqueda instantánea por nombre o DNI; filtros por estado; ficha con datos personales, membresía, historial de pagos y últimos accesos; alta, edición, baja y exportación a CSV.
+- **Cobro de cuotas:** plan, medio de pago (efectivo o transferencia) y nuevo vencimiento. Si el socio está al día, la cuota nueva arranca cuando termina la actual.
+- **Caja:** totales del día, del mes y del año (separando efectivo y transferencia), con detalle de cada cobro y filtro por día.
+- **Planes y productos:** catálogo con alta, edición y baja; venta de productos registrada en la caja.
+- **Control de acceso:** el socio tipea su DNI en un teclado matricial conectado a un ESP32; el ESP32 consulta a la app por Wi-Fi y abre la cerradura con un relé si la cuota está al día. Cada acceso queda registrado y se muestra en la pantalla de acceso (en un segundo monitor si está disponible). Conexiones y puesta en marcha: [arduino/AccesoESP32/CONEXIONES.md](arduino/AccesoESP32/CONEXIONES.md).
+- **Sistema:** nombre del gimnasio, configuración del teclado (dirección, puerto y clave), prueba de ingreso sin hardware, copia de seguridad de los datos y registro de eventos.
+
+## Datos
+
+Todo se guarda en una base SQLite local en `%LOCALAPPDATA%\AppGym\appgym.db` (la configuración en `config.json`, en la misma carpeta). Cada registro lleva un id único, fecha de modificación, borrado lógico y una marca de pendiente de sincronizar, preparados para la sincronización con la nube.
 
 ## Tecnologías
 
-`C#` `.NET` `WinUI 3` `Supabase` `Arduino`
+`C#` `.NET 8` `WinUI 3` `SQLite` `ESP32`
 
-## Capturas
+## Compilar
 
-### Alta y edición de socios
-Formulario de perfil del socio (DNI, tag del llavero, datos de contacto y de emergencia) junto al estado de cuenta, con selección de plan, método de pago (efectivo o transferencia) y actualización de vencimiento. A la derecha, el panel de Control de Acceso permite probar la apertura del molinete, simular un acceso denegado y abrir la pantalla de acceso en standby, con el estado de la conexión Arduino siempre visible abajo.
-
-<img width="1349" height="751" alt="Formulario" src="docs/screenshots/Formulario.png" />
-
-### Listado de socios
-Vista general de socios con totales de socios activos, cuotas al día y vencidos, filtros rápidos por estado y exportación a CSV.
-
-<img width="1349" height="751" alt="Socios" src="docs/screenshots/Socios.png" />
-
-### Historial de pagos
-Búsqueda de un socio puntual para revisar todos sus pagos registrados: fecha, plan abonado, monto y si fue por transferencia, con el nuevo vencimiento calculado automáticamente en cada pago.
-
-<img width="1349" height="751" alt="Historial de pagos" src="docs/screenshots/HistorialPagos.png" />
-
-### Reporte de ganancias
-Totales de ingresos del día, del mes y del año, con el detalle de cada cobro (cuotas y venta de productos) y filtro por día puntual o por año completo.
-
-<img width="1349" height="751" alt="Ganancias" src="docs/screenshots/Ganancias.png" />
-
-### Catálogo de productos
-Gestión del kiosco del gimnasio: alta de productos con nombre y precio, y listado con acciones para vender, editar o eliminar cada uno.
-
-<img width="1349" height="751" alt="Productos" src="docs/screenshots/Productos.png" />
-
----
-
-Desarrollado por [Josué Viturro](https://github.com/josueviturro) · [Portfolio](https://josueviturro.com)
+```powershell
+dotnet build AppGym.csproj -c Release -p:Platform=x64 -r win-x64
+```

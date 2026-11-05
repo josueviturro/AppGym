@@ -2,10 +2,10 @@ using System;
 using System.IO;
 using System.Linq;
 
-namespace Godzilla_Gym
+namespace AppGym
 {
-    // Registro de la app: escribe en "Logs\godzilla-AAAA-MM-DD.log", al lado del
-    // ejecutable (o en %LOCALAPPDATA%\GodzillaGym\Logs si esa carpeta no deja
+    // Registro de la app: escribe en "Logs\appgym-AAAA-MM-DD.log", al lado del
+    // ejecutable (o en %LOCALAPPDATA%\AppGym\Logs si esa carpeta no deja
     // escribir). Nunca tira excepciones: si no puede escribir, sigue de largo.
     public static class Logger
     {
@@ -14,7 +14,7 @@ namespace Godzilla_Gym
 
         public static string Carpeta => CarpetaLogs;
 
-        public static string ArchivoDeHoy => Path.Combine(CarpetaLogs, $"godzilla-{DateTime.Now:yyyy-MM-dd}.log");
+        public static string ArchivoDeHoy => Path.Combine(CarpetaLogs, $"appgym-{DateTime.Now:yyyy-MM-dd}.log");
 
         // Se dispara con cada línea nueva (desde cualquier hilo), para la consola en pantalla.
         public static event Action<string>? LineaAgregada;
@@ -46,7 +46,7 @@ namespace Godzilla_Gym
         {
             try
             {
-                foreach (var archivo in Directory.GetFiles(CarpetaLogs, "godzilla-*.log")
+                foreach (var archivo in Directory.GetFiles(CarpetaLogs, "appgym-*.log")
                              .Where(a => File.GetLastWriteTime(a) < DateTime.Now.AddDays(-30)))
                 {
                     File.Delete(archivo);
@@ -71,7 +71,7 @@ namespace Godzilla_Gym
             }
             catch
             {
-                var carpeta = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GodzillaGym", "Logs");
+                var carpeta = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AppGym", "Logs");
                 try { Directory.CreateDirectory(carpeta); } catch { }
                 return carpeta;
             }

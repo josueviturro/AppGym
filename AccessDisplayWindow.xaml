@@ -1,86 +1,66 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Window
-    x:Class="Godzilla_Gym.AccessDisplayWindow"
+    x:Class="AppGym.AccessDisplayWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d"
-    Title="Godzilla Gym - Acceso">
+    Title="AppGym - Acceso">
 
-    <Grid x:Name="RootGrid" Background="Black">
+    <Grid x:Name="RootGrid" Background="{StaticResource BgAppBrush}">
         <Grid.Resources>
             <Storyboard x:Name="EntradaStoryboard">
                 <DoubleAnimation Storyboard.TargetName="IconoScale" Storyboard.TargetProperty="ScaleX"
-                                 From="0.3" To="1" Duration="0:0:0.4">
+                                 From="0.6" To="1" Duration="0:0:0.3">
                     <DoubleAnimation.EasingFunction>
-                        <BackEase Amplitude="0.6" EasingMode="EaseOut" />
+                        <BackEase Amplitude="0.4" EasingMode="EaseOut" />
                     </DoubleAnimation.EasingFunction>
                 </DoubleAnimation>
                 <DoubleAnimation Storyboard.TargetName="IconoScale" Storyboard.TargetProperty="ScaleY"
-                                 From="0.3" To="1" Duration="0:0:0.4">
+                                 From="0.6" To="1" Duration="0:0:0.3">
                     <DoubleAnimation.EasingFunction>
-                        <BackEase Amplitude="0.6" EasingMode="EaseOut" />
+                        <BackEase Amplitude="0.4" EasingMode="EaseOut" />
                     </DoubleAnimation.EasingFunction>
                 </DoubleAnimation>
                 <DoubleAnimation Storyboard.TargetName="ContenidoResultado" Storyboard.TargetProperty="Opacity"
-                                 From="0" To="1" Duration="0:0:0.35" />
+                                 From="0" To="1" Duration="0:0:0.25" />
             </Storyboard>
         </Grid.Resources>
 
-        <MediaPlayerElement x:Name="VideoIdle" Stretch="Uniform" AreTransportControlsEnabled="False"
-                            IsHitTestVisible="False" Visibility="Collapsed" />
-        <MediaPlayerElement x:Name="VideoConcedido" Stretch="Uniform" AreTransportControlsEnabled="False"
-                            IsHitTestVisible="False" Visibility="Collapsed" />
-        <MediaPlayerElement x:Name="VideoDenegado" Stretch="Uniform" AreTransportControlsEnabled="False"
-                            IsHitTestVisible="False" Visibility="Collapsed" />
+        <!-- Estado de espera -->
+        <StackPanel x:Name="ContenidoIdle" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="24">
+            <Image Source="Assets/AppLogo.png" Width="140" Height="140" Stretch="Uniform" HorizontalAlignment="Center" />
+            <TextBlock x:Name="TxtGimnasio" FontSize="44" FontWeight="Bold"
+                       Foreground="{StaticResource TextPrimaryBrush}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
+            <TextBlock x:Name="TxtInstruccion" Text="Ingresá tu DNI en el teclado y apretá #" FontSize="28" FontWeight="SemiBold" Opacity="0.7"
+                       Foreground="{StaticResource TextPrimaryBrush}" HorizontalAlignment="Center" TextAlignment="Center" />
 
-        <StackPanel x:Name="ContenidoResultado" HorizontalAlignment="Center" VerticalAlignment="Bottom" Spacing="30" Padding="20" CornerRadius="20" Opacity="0" Margin="80">
-
-            <!-- Definimos el fondo acá adentro para poder bajarle la opacidad sin afectar al texto -->
-            <StackPanel.Background>
-                <SolidColorBrush Color="Black" Opacity="0.7" />
-            </StackPanel.Background>
-
-            <TextBlock x:Name="IconoResultado" FontSize="100"
-              Foreground="White" HorizontalAlignment="Center">
-                <TextBlock.RenderTransform>
-                    <ScaleTransform x:Name="IconoScale" ScaleX="1" ScaleY="1" CenterX="100" CenterY="100" />
-                </TextBlock.RenderTransform>
-            </TextBlock>
-
-            <!-- Borde negro "a mano": 8 copias en negro desplazadas por detrás del texto de color, para que se lea bien encima de cualquier video de fondo. -->
-            <Grid HorizontalAlignment="Center">
-                <TextBlock Text="{Binding ElementName=TextoResultado, Path=Text}" FontSize="30" FontWeight="Bold" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="-2,-2,0,0" />
-                <TextBlock Text="{Binding ElementName=TextoResultado, Path=Text}" FontSize="30" FontWeight="Bold" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="0,-2,0,0" />
-                <TextBlock Text="{Binding ElementName=TextoResultado, Path=Text}" FontSize="30" FontWeight="Bold" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="2,-2,0,0" />
-                <TextBlock Text="{Binding ElementName=TextoResultado, Path=Text}" FontSize="30" FontWeight="Bold" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="-2,0,0,0" />
-                <TextBlock Text="{Binding ElementName=TextoResultado, Path=Text}" FontSize="30" FontWeight="Bold" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="2,0,0,0" />
-                <TextBlock Text="{Binding ElementName=TextoResultado, Path=Text}" FontSize="30" FontWeight="Bold" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="-2,2,0,0" />
-                <TextBlock Text="{Binding ElementName=TextoResultado, Path=Text}" FontSize="30" FontWeight="Bold" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="0,2,0,0" />
-                <TextBlock Text="{Binding ElementName=TextoResultado, Path=Text}" FontSize="30" FontWeight="Bold" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="2,2,0,0" />
-                <TextBlock x:Name="TextoResultado" FontSize="30" FontWeight="Bold"
-                   HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
-            </Grid>
-
-            <Grid HorizontalAlignment="Center" Opacity="0.85">
-                <TextBlock Text="{Binding ElementName=TextoSubtitulo, Path=Text}" FontSize="15" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" Margin="-2,-2,0,0" />
-                <TextBlock Text="{Binding ElementName=TextoSubtitulo, Path=Text}" FontSize="15" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" Margin="0,-2,0,0" />
-                <TextBlock Text="{Binding ElementName=TextoSubtitulo, Path=Text}" FontSize="15" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" Margin="2,-2,0,0" />
-                <TextBlock Text="{Binding ElementName=TextoSubtitulo, Path=Text}" FontSize="15" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" Margin="-2,0,0,0" />
-                <TextBlock Text="{Binding ElementName=TextoSubtitulo, Path=Text}" FontSize="15" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" Margin="2,0,0,0" />
-                <TextBlock Text="{Binding ElementName=TextoSubtitulo, Path=Text}" FontSize="15" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" Margin="-2,2,0,0" />
-                <TextBlock Text="{Binding ElementName=TextoSubtitulo, Path=Text}" FontSize="15" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" Margin="0,2,0,0" />
-                <TextBlock Text="{Binding ElementName=TextoSubtitulo, Path=Text}" FontSize="15" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" Margin="2,2,0,0" />
-                <TextBlock x:Name="TextoSubtitulo" FontSize="15"
-                   HorizontalAlignment="Center" TextAlignment="Center" />
-            </Grid>
-
-            <!-- Nombre del socio: abajo y más chico, con una sombra negra para que se lea sobre el video. -->
-            <Grid HorizontalAlignment="Center" Margin="0,-10,0,0">
-                <TextBlock Text="{Binding ElementName=TextoNombre, Path=Text}" FontSize="22" FontWeight="SemiBold" Foreground="Black" HorizontalAlignment="Center" TextAlignment="Center" Margin="2,2,0,0" />
-                <TextBlock x:Name="TextoNombre" FontSize="22" FontWeight="SemiBold" Foreground="White" HorizontalAlignment="Center" TextAlignment="Center" Visibility="Collapsed" />
-            </Grid>
+            <!-- Lo que el socio va tipeando en el teclado -->
+            <Border x:Name="PanelTecleo" HorizontalAlignment="Center" MinWidth="520" Padding="48,20" CornerRadius="16"
+                    Background="{StaticResource BgPanelBrush}" BorderBrush="{StaticResource AccentBrush}" BorderThickness="2"
+                    Visibility="Collapsed">
+                <TextBlock x:Name="TxtTecleo" FontSize="88" FontWeight="Bold" FontFamily="Consolas"
+                           Foreground="{StaticResource TextPrimaryBrush}" HorizontalAlignment="Center" CharacterSpacing="40" />
+            </Border>
         </StackPanel>
+
+        <!-- Resultado del acceso -->
+        <Border x:Name="ContenidoResultado" HorizontalAlignment="Center" VerticalAlignment="Center"
+                Background="#33000000" CornerRadius="16" Padding="64,48" Opacity="0" Visibility="Collapsed">
+            <StackPanel Spacing="16">
+                <TextBlock x:Name="IconoResultado" FontSize="96" HorizontalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                    <TextBlock.RenderTransform>
+                        <ScaleTransform x:Name="IconoScale" ScaleX="1" ScaleY="1" />
+                    </TextBlock.RenderTransform>
+                </TextBlock>
+                <TextBlock x:Name="TextoResultado" FontSize="44" FontWeight="Bold" Foreground="White"
+                           HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
+                <TextBlock x:Name="TextoNombre" FontSize="28" FontWeight="SemiBold" Foreground="White"
+                           HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Visibility="Collapsed" />
+                <TextBlock x:Name="TextoSubtitulo" FontSize="20" Foreground="White" Opacity="0.85"
+                           HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
+            </StackPanel>
+        </Border>
     </Grid>
 </Window>

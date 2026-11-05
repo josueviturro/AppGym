@@ -19,7 +19,7 @@ using Windows.Foundation.Collections;
 // To learn more about WinUI, the WinUI project structure,
 // and more about our project templates, see: http://aka.ms/winui-project-info.
 
-namespace Godzilla_Gym
+namespace AppGym
 {
     /// <summary>
     /// Provides application-specific behavior to supplement the default Application class.
@@ -27,6 +27,10 @@ namespace Godzilla_Gym
     public partial class App : Application
     {
         private Window? _window;
+
+        // Si la base de datos no se pudo abrir al arrancar, el motivo queda acá para
+        // que la ventana principal lo muestre.
+        public static string? ErrorInicioDatos { get; private set; }
 
         /// <summary>
         /// Initializes the singleton application object.  This is the first line of authored code
@@ -37,7 +41,7 @@ namespace Godzilla_Gym
             InitializeComponent();
 
             Logger.LimpiarViejos();
-            Logger.Info($"===== Inicio de Godzilla Gym (logs en {Logger.Carpeta}) =====");
+            Logger.Info($"===== Inicio de AppGym (logs en {Logger.Carpeta}) =====");
 
             // Cualquier error que no esté atrapado en otro lado queda registrado acá,
             // aunque después cierre la app.
@@ -58,6 +62,16 @@ namespace Godzilla_Gym
         /// <param name="args">Details about the launch request and process.</param>
         protected override void OnLaunched(Microsoft.UI.Xaml.LaunchActivatedEventArgs args)
         {
+            try
+            {
+                Database.Inicializar();
+            }
+            catch (Exception ex)
+            {
+                Logger.Error("[Datos] No se pudo inicializar la base de datos", ex);
+                ErrorInicioDatos = ex.Message;
+            }
+
             _window = new MainWindow();
             _window.Activate();
         }

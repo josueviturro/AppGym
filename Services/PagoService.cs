@@ -1,86 +1,81 @@
+using Microsoft.Data.Sqlite;
 using System;
 using System.Collections.Generic;
-using System.Net.Http;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
-using System.Text;
-using System.Text.Json;
-using System.Threading.Tasks;
 
-namespace Godzilla_Gym
+namespace AppGym
 {
     public class PagoService
     {
-        private static readonly JsonSerializerOptions JsonOptions = new()
+        private const string Select =
+            "SELECT id, socio_dni, socio_nombre, arancel, monto, fecha_pago, fecha_vencimiento_nueva, transferencia FROM pagos WHERE deleted = 0";
+
+        public void Registrar(Pago pago)
         {
-            PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
-            DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
-        };
+            pago.Id = Database.NuevoId();
 
-        private readonly HttpClient _http;
-
-        public PagoService()
-        {
-            var settings = SupabaseSettings.Instance;
-
-            _http = new HttpClient
-            {
-                BaseAddress = new Uri($"{settings.Url.TrimEnd('/')}/rest/v1/"),
-            };
-            _http.DefaultRequestHeaders.Add("apikey", settings.AnonKey);
-            _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", settings.AnonKey);
+            using var conexion = Database.Abrir();
+            using var cmd = Database.Comando(conexion, @"
+INSERT INTO pagos (id, socio_dni, socio_nombre, arancel, monto, fecha_pago, fecha_vencimiento_nueva,
+                   transferencia, updated_at, deleted, sync_pendiente)
+VALUES ($id, $dni, $nombre, $arancel, $monto, $fecha, $venc, $transf, $upd, 0, 1)",
+                ("$id", pago.Id),
+                ("$dni", pago.SocioDni),
+                ("$nombre", pago.SocioNombre),
+                ("$arancel", pago.Arancel),
+                ("$monto", Database.Monto(pago.Monto)),
+                ("$fecha", Database.FechaHora(pago.FechaPago)),
+                ("$venc", Database.Fecha(pago.FechaVencimientoNueva)),
+                ("$transf", pago.Transferencia ? 1 : 0),
+                ("$upd", Database.AhoraUtc()));
+            cmd.ExecuteNonQuery();
         }
 
-        public async Task RegistrarPagoAsync(Pago pago)
+        public List<Pago> GetHistorialPorDni(string dni)
         {
-            var content = new StringContent(JsonSerializer.Serialize(pago, JsonOptions), Encoding.UTF8, "application/json");
-            var request = new HttpRequestMessage(HttpMethod.Post, "pagos") { Content = content };
-            request.Headers.Add("Prefer", "return=representation");
+            using var conexion = Database.Abrir();
+            using var cmd = Database.Comando(conexion,
+                $"{Select} AND socio_dni = $dni ORDER BY fecha_pago DESC, id DESC", ("$dni", dni));
+            return Leer(cmd);
+        }
 
-            var response = await _http.SendAsync(request);
+        public List<Pago> GetDesde(DateTime desde)
+        {
+            using var conexion = Database.Abrir();
+            using var cmd = Database.Comando(conexion,
+                $"{Select} AND fecha_pago >= $desde ORDER BY fecha_pago DESC, id DESC",
+                ("$desde", Database.FechaHora(desde.Date)));
+            return Leer(cmd);
+        }
 
-            if (!response.IsSuccessStatusCode)
+        public List<Pago> GetPorDia(DateTime dia)
+        {
+            using var conexion = Database.Abrir();
+            using var cmd = Database.Comando(conexion,
+                $"{Select} AND fecha_pago >= $desde AND fecha_pago < $hasta ORDER BY fecha_pago DESC, id DESC",
+                ("$desde", Database.FechaHora(dia.Date)),
+                ("$hasta", Database.FechaHora(dia.Date.AddDays(1))));
+            return Leer(cmd);
+        }
+
+        private static List<Pago> Leer(SqliteCommand cmd)
+        {
+            var lista = new List<Pago>();
+            using var r = cmd.ExecuteReader();
+            while (r.Read())
             {
-                var detalle = await response.Content.ReadAsStringAsync();
-                throw new InvalidOperationException($"Supabase respondió {(int)response.StatusCode} ({response.StatusCode}): {detalle}");
+                lista.Add(new Pago
+                {
+                    Id = Database.LeerTexto(r, "id"),
+                    SocioDni = Database.LeerTexto(r, "socio_dni") ?? "",
+                    SocioNombre = Database.LeerTexto(r, "socio_nombre") ?? "",
+                    Arancel = Database.LeerTexto(r, "arancel") ?? "",
+                    Monto = Database.LeerMonto(r, "monto"),
+                    FechaPago = Database.LeerFecha(r, "fecha_pago") ?? DateTime.MinValue,
+                    FechaVencimientoNueva = Database.LeerFecha(r, "fecha_vencimiento_nueva"),
+                    Transferencia = Database.LeerBool(r, "transferencia"),
+                });
             }
-        }
-
-        // El id desempata el orden: hay muchos pagos con la misma fecha_pago, y sin una
-        // clave única al paginar se pueden repetir o saltear filas.
-        public Task<List<Pago>> GetHistorialPorDniAsync(string dni)
-        {
-            var d = Uri.EscapeDataString(dni);
-            return GetTodasLasPaginasAsync($"pagos?socio_dni=eq.{d}&select=*&order=fecha_pago.desc,id.desc");
-        }
-
-        public Task<List<Pago>> GetPagosDesdeAsync(DateTime desde)
-        {
-            var fecha = Uri.EscapeDataString(desde.ToString("yyyy-MM-dd"));
-            return GetTodasLasPaginasAsync($"pagos?fecha_pago=gte.{fecha}&select=*&order=fecha_pago.desc,id.desc");
-        }
-
-        public Task<List<Pago>> GetPagosPorDiaAsync(DateTime dia)
-        {
-            var desde = Uri.EscapeDataString(dia.Date.ToString("yyyy-MM-dd"));
-            var hasta = Uri.EscapeDataString(dia.Date.AddDays(1).ToString("yyyy-MM-dd"));
-            return GetTodasLasPaginasAsync($"pagos?fecha_pago=gte.{desde}&fecha_pago=lt.{hasta}&select=*&order=fecha_pago.desc,id.desc");
-        }
-
-        // Supabase devuelve como máximo 1000 filas por consulta, así que se piden de a
-        // páginas hasta que una venga vacía. Sin esto el total anual sumaba solo los
-        // primeros 1000 pagos.
-        private async Task<List<Pago>> GetTodasLasPaginasAsync(string consulta)
-        {
-            var todos = new List<Pago>();
-            while (true)
-            {
-                var response = await _http.GetAsync($"{consulta}&offset={todos.Count}");
-                response.EnsureSuccessStatusCode();
-                var pagina = await response.Content.ReadFromJsonAsync<List<Pago>>(JsonOptions) ?? new List<Pago>();
-                if (pagina.Count == 0) return todos;
-                todos.AddRange(pagina);
-            }
+            return lista;
         }
     }
 }

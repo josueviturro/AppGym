@@ -4,6 +4,7 @@ obj/
 *.user
 .vs/
 
-## Credenciales locales (no deben subirse al repo)
-Services/supabase.settings.json
-Services/door.settings.json
+## Bases de datos locales y copias de seguridad
+*.db
+*.db-wal
+*.db-shm

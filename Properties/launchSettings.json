@@ -1,9 +1,9 @@
 {
   "profiles": {
-    "Godzilla Gym (Package)": {
+    "AppGym (Package)": {
       "commandName": "MsixPackage"
     },
-    "Godzilla Gym (Unpackaged)": {
+    "AppGym (Unpackaged)": {
       "commandName": "Project"
     }
   }

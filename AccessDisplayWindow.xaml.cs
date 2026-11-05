@@ -6,14 +6,11 @@ using Microsoft.UI.Xaml.Media;
 using System;
 using System.IO;
 using System.Runtime.InteropServices;
-using Windows.Foundation;
 using Windows.Graphics;
-using Windows.Media.Core;
-using Windows.Media.Playback;
 using Windows.UI;
 using WinRT.Interop;
 
-namespace Godzilla_Gym
+namespace AppGym
 {
     public sealed partial class AccessDisplayWindow : Window
     {
@@ -24,22 +21,16 @@ namespace Godzilla_Gym
         private const int ICON_SMALL = 0;
         private const int ICON_BIG = 1;
 
-        private static readonly Color ColorIdle = Color.FromArgb(255, 20, 20, 24);
-        private static readonly Color ColorConcedido = Color.FromArgb(255, 20, 130, 60);
-        private static readonly Color ColorDenegado = Color.FromArgb(255, 170, 30, 30);
-        private static readonly SolidColorBrush BrushConcedido = new(Color.FromArgb(255, 16, 185, 129));
-        private static readonly SolidColorBrush BrushDenegado = new(Color.FromArgb(255, 239, 68, 68));
+        private static readonly Color ColorConcedido = Color.FromArgb(255, 21, 128, 61);
+        private static readonly Color ColorDenegado = Color.FromArgb(255, 185, 28, 28);
 
         private readonly AppWindow _appWindow;
         private readonly DispatcherQueue _dispatcherQueue;
-        private readonly bool _hayVideoIdle;
-        private bool _videoListo;
-        private readonly bool _hayVideoConcedido;
-        private bool _videoConcedidoListo;
-        private readonly bool _hayVideoDenegado;
-        private bool _videoDenegadoListo;
         private DispatcherQueueTimer? _timerVolverAIdle;
-        private TypedEventHandler<MediaPlayer, object>? _finVideoResultado;
+
+        // Si el ESP32 deja de mandar teclas (se desconectó a mitad de un DNI, o se
+        // perdió el aviso de borrado), lo tipeado desaparece solo de la pantalla.
+        private readonly DispatcherQueueTimer _timerBorrarTecleo;
 
         public AccessDisplayWindow()
         {
@@ -47,78 +38,61 @@ namespace Godzilla_Gym
 
             _dispatcherQueue = DispatcherQueue;
 
+            _timerBorrarTecleo = _dispatcherQueue.CreateTimer();
+            _timerBorrarTecleo.IsRepeating = false;
+            _timerBorrarTecleo.Interval = TimeSpan.FromSeconds(12);
+            _timerBorrarTecleo.Tick += (_, _) => MostrarTecleo("");
+
             var windowHandle = WindowNative.GetWindowHandle(this);
             var windowId = Win32Interop.GetWindowIdFromWindow(windowHandle);
             _appWindow = AppWindow.GetFromWindowId(windowId);
 
             SetWindowIcon(windowHandle);
+            ActualizarNombreGimnasio(AppSettings.Instance.NombreGimnasio);
+        }
 
-            var rutaVideo = Path.Combine(AppContext.BaseDirectory, "Assets", "LS_Protagonista_Idle.mp4");
-            _hayVideoIdle = File.Exists(rutaVideo);
-            if (_hayVideoIdle)
+        public void ActualizarNombreGimnasio(string nombre)
+        {
+            TxtGimnasio.Text = nombre;
+        }
+
+        // Muestra lo que el socio va tipeando ("" lo oculta). Mientras se muestra el
+        // resultado de un acceso se ignora: puede llegar tarde el aviso de la última
+        // tecla y no tiene que tapar el cartel de concedido/denegado.
+        public void MostrarTecleo(string tipeado)
+        {
+            if (ContenidoResultado.Visibility == Visibility.Visible) return;
+
+            _timerBorrarTecleo.Stop();
+            if (string.IsNullOrEmpty(tipeado))
             {
-                // Establece Source para que WinUI inicialice MediaPlayer automáticamente
-                VideoIdle.Loaded += (_, _) =>
-                {
-                    VideoIdle.Source = MediaSource.CreateFromUri(new Uri(rutaVideo));
-                    VideoIdle.AutoPlay = false;
-                    if (VideoIdle.MediaPlayer != null)
-                    {
-                        VideoIdle.MediaPlayer.IsLoopingEnabled = true;
-                        VideoIdle.MediaPlayer.IsMuted = true;
-                        _videoListo = true;
-
-                        // Si en este momento seguimos en estado de espera (nadie escaneó
-                        // todavía un tag), el video tiene que quedar visible ya mismo —
-                        // si no, recién se vería después del primer ciclo de acceso.
-                        if (ContenidoResultado.Visibility == Visibility.Collapsed)
-                        {
-                            VideoIdle.Visibility = Visibility.Visible;
-                        }
-
-                        VideoIdle.MediaPlayer.Play();
-                    }
-                };
+                PanelTecleo.Visibility = Visibility.Collapsed;
+                TxtInstruccion.Visibility = Visibility.Visible;
+                TxtTecleo.Text = "";
+                return;
             }
 
-            var rutaConcedido = Path.Combine(AppContext.BaseDirectory, "Assets", "LS_Acceso_Autorizado.mp4");
-            _hayVideoConcedido = File.Exists(rutaConcedido);
-            if (_hayVideoConcedido)
-            {
-                VideoConcedido.Loaded += (_, _) =>
-                {
-                    VideoConcedido.Source = MediaSource.CreateFromUri(new Uri(rutaConcedido));
-                    VideoConcedido.AutoPlay = false;
-                    if (VideoConcedido.MediaPlayer != null)
-                    {
-                        // Se reproduce una sola vez y se queda en el último cuadro hasta
-                        // que MostrarIdle() lo oculte de nuevo.
-                        VideoConcedido.MediaPlayer.IsLoopingEnabled = false;
-                        _videoConcedidoListo = true;
-                    }
-                };
-            }
+            TxtTecleo.Text = ConPuntosDeMiles(tipeado);
+            PanelTecleo.Visibility = Visibility.Visible;
+            TxtInstruccion.Visibility = Visibility.Collapsed;
+            _timerBorrarTecleo.Start();
+        }
 
-            var rutaDenegado = Path.Combine(AppContext.BaseDirectory, "Assets", "LS_Acceso_Denegado.mp4");
-            _hayVideoDenegado = File.Exists(rutaDenegado);
-            if (_hayVideoDenegado)
+        // "30111222" -> "30.111.222" (también mientras se escribe: "3011" -> "3.011").
+        private static string ConPuntosDeMiles(string digitos)
+        {
+            var resultado = new System.Text.StringBuilder();
+            for (var i = 0; i < digitos.Length; i++)
             {
-                VideoDenegado.Loaded += (_, _) =>
-                {
-                    VideoDenegado.Source = MediaSource.CreateFromUri(new Uri(rutaDenegado));
-                    VideoDenegado.AutoPlay = false;
-                    if (VideoDenegado.MediaPlayer != null)
-                    {
-                        VideoDenegado.MediaPlayer.IsLoopingEnabled = false;
-                        _videoDenegadoListo = true;
-                    }
-                };
+                if (i > 0 && (digitos.Length - i) % 3 == 0) resultado.Append('.');
+                resultado.Append(digitos[i]);
             }
+            return resultado.ToString();
         }
 
         private void SetWindowIcon(IntPtr windowHandle)
         {
-            var iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "Godzilla gym.png");
+            var iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "AppLogo.png");
             if (!File.Exists(iconPath)) return;
 
             using var original = new System.Drawing.Bitmap(iconPath);
@@ -159,8 +133,7 @@ namespace Godzilla_Gym
                 }
 
                 // Si hay un segundo monitor, la pantalla de acceso se muda ahí; si no,
-                // ocupa toda la pantalla del único monitor disponible (antes se quedaba
-                // con el tamaño chico por defecto de la ventana y el video no llenaba nada).
+                // ocupa toda la pantalla del único monitor disponible.
                 var destino = areas.Count >= 2 ? (otraArea ?? areas[0]) : actual;
 
                 _appWindow.Move(new PointInt32(destino.OuterBounds.X, destino.OuterBounds.Y));
@@ -184,31 +157,10 @@ namespace Godzilla_Gym
             _dispatcherQueue.TryEnqueue(() =>
             {
                 _timerVolverAIdle?.Stop();
+
+                RootGrid.Background = (Brush)Application.Current.Resources["BgAppBrush"];
                 ContenidoResultado.Visibility = Visibility.Collapsed;
-
-                RootGrid.Background = new SolidColorBrush(ColorIdle);
-                IconoResultado.Text = "";
-                TextoResultado.Text = "";
-                TextoSubtitulo.Text = "Acercá tu tag";
-
-                if (_hayVideoConcedido && _videoConcedidoListo)
-                {
-                    VideoConcedido.MediaPlayer.Pause();
-                    VideoConcedido.Visibility = Visibility.Collapsed;
-                }
-                if (_hayVideoDenegado && _videoDenegadoListo)
-                {
-                    VideoDenegado.MediaPlayer.Pause();
-                    VideoDenegado.Visibility = Visibility.Collapsed;
-                }
-
-                if (_hayVideoIdle && _videoListo)
-                {
-                    // Siempre desde el principio: si no, retoma donde se había pausado.
-                    VideoIdle.MediaPlayer.PlaybackSession.Position = TimeSpan.Zero;
-                    VideoIdle.Visibility = Visibility.Visible;
-                    VideoIdle.MediaPlayer.Play();
-                }
+                ContenidoIdle.Visibility = Visibility.Visible;
             });
         }
 
@@ -216,35 +168,16 @@ namespace Godzilla_Gym
         {
             _dispatcherQueue.TryEnqueue(() =>
             {
-                if (_hayVideoIdle && _videoListo)
-                {
-                    VideoIdle.MediaPlayer.Pause();
-                    VideoIdle.Visibility = Visibility.Collapsed;
-                }
+                _timerBorrarTecleo.Stop();
+                PanelTecleo.Visibility = Visibility.Collapsed;
+                TxtInstruccion.Visibility = Visibility.Visible;
+                TxtTecleo.Text = "";
 
-                var videoDeResultado = concedido
-                    ? (_hayVideoConcedido && _videoConcedidoListo ? VideoConcedido : null)
-                    : (_hayVideoDenegado && _videoDenegadoListo ? VideoDenegado : null);
-                var otroVideoResultado = concedido ? VideoDenegado : VideoConcedido;
-
-                otroVideoResultado.Visibility = Visibility.Collapsed;
-                if (otroVideoResultado.MediaPlayer != null)
-                {
-                    otroVideoResultado.MediaPlayer.Pause();
-                }
-
+                ContenidoIdle.Visibility = Visibility.Collapsed;
                 ContenidoResultado.Visibility = Visibility.Visible;
                 RootGrid.Background = new SolidColorBrush(concedido ? ColorConcedido : ColorDenegado);
 
-                // Si hay video para este resultado, reemplaza al ícono animado — el
-                // texto (nombre, bienvenida/motivo, subtítulo) se mantiene arriba del video.
-                IconoResultado.Visibility = videoDeResultado == null ? Visibility.Visible : Visibility.Collapsed;
                 IconoResultado.Text = concedido ? "✅" : "❌";
-
-                var colorResultado = concedido ? BrushConcedido : BrushDenegado;
-                TextoResultado.Foreground = colorResultado;
-                TextoSubtitulo.Foreground = colorResultado;
-
                 TextoResultado.Text = concedido ? "BIENVENIDO/A" : "ACCESO DENEGADO";
                 TextoNombre.Text = concedido && !string.IsNullOrWhiteSpace(nombre) ? nombre : "";
                 TextoNombre.Visibility = string.IsNullOrEmpty(TextoNombre.Text) ? Visibility.Collapsed : Visibility.Visible;
@@ -255,27 +188,7 @@ namespace Godzilla_Gym
                 _timerVolverAIdle?.Stop();
                 _timerVolverAIdle = _dispatcherQueue.CreateTimer();
                 _timerVolverAIdle.IsRepeating = false;
-
-                if (videoDeResultado != null)
-                {
-                    // El cartel vuelve a idle cuando termina el video (respeta su duración).
-                    // El timer de abajo es solo una red de seguridad por si el video no termina.
-                    var reproductor = videoDeResultado.MediaPlayer;
-                    if (_finVideoResultado != null) reproductor.MediaEnded -= _finVideoResultado;
-                    _finVideoResultado = (_, _) => _dispatcherQueue.TryEnqueue(MostrarIdle);
-                    reproductor.MediaEnded += _finVideoResultado;
-
-                    reproductor.PlaybackSession.Position = TimeSpan.Zero;
-                    videoDeResultado.Visibility = Visibility.Visible;
-                    reproductor.Play();
-
-                    _timerVolverAIdle.Interval = TimeSpan.FromSeconds(15);
-                }
-                else
-                {
-                    _timerVolverAIdle.Interval = TimeSpan.FromSeconds(6);
-                }
-
+                _timerVolverAIdle.Interval = TimeSpan.FromSeconds(6);
                 _timerVolverAIdle.Tick += (_, _) => MostrarIdle();
                 _timerVolverAIdle.Start();
             });

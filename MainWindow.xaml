@@ -1,799 +1,795 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Window
-    x:Class="Godzilla_Gym.MainWindow"
+    x:Class="AppGym.MainWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:local="using:Godzilla_Gym"
+    xmlns:local="using:AppGym"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d"
-    Title="Godzilla Gym">
+    Title="AppGym">
 
     <Grid x:Name="RootGrid" Background="{StaticResource BgAppBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- ================================================================
+             BARRA SUPERIOR
+             ================================================================ -->
+        <Border Grid.Row="0" Background="{StaticResource BgPanelBrush}" BorderBrush="{StaticResource BorderColorBrush}" BorderThickness="0,0,0,1" Padding="20,0">
+            <Grid ColumnSpacing="32">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <Image Source="Assets/AppLogo.png" Width="30" Height="30" />
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="AppGym" FontSize="15" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" />
+                        <TextBlock x:Name="TxtNombreGimnasio" Text="Mi gimnasio" FontSize="11" Foreground="{StaticResource TextMutedBrush}" />
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
+                    <RadioButton x:Name="NavSocios" GroupName="Nav" Style="{StaticResource TopNavItemStyle}" Content="Socios" Checked="Nav_Checked" />
+                    <RadioButton x:Name="NavCaja" GroupName="Nav" Style="{StaticResource TopNavItemStyle}" Content="Caja" Checked="Nav_Checked" />
+                    <RadioButton x:Name="NavCatalogo" GroupName="Nav" Style="{StaticResource TopNavItemStyle}" Content="Planes y productos" Checked="Nav_Checked" />
+                    <RadioButton x:Name="NavSistema" GroupName="Nav" Style="{StaticResource TopNavItemStyle}" Content="Sistema" Checked="Nav_Checked" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                    <Border Background="{StaticResource BgInputBrush}" BorderBrush="{StaticResource BorderColorBrush}" BorderThickness="1" CornerRadius="999" Padding="12,6">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Ellipse x:Name="DotTeclado" Width="8" Height="8" Fill="{StaticResource AccentRedBrush}" VerticalAlignment="Center" />
+                            <TextBlock x:Name="TxtTeclado" Text="Teclado desconectado" FontSize="12" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+                    <Button x:Name="BtnPantallaAcceso" Style="{StaticResource SecondaryActionButtonStyle}" HorizontalAlignment="Left" Content="Pantalla de acceso" Click="BtnPantallaAcceso_Click" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ================================================================
+             SOCIOS: lista + ficha
+             ================================================================ -->
+        <Grid x:Name="PaginaSocios" Grid.Row="1">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="240" />
+                <ColumnDefinition Width="360" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
-            <!-- Barra lateral -->
+            <!-- Lista -->
             <Border Grid.Column="0" Background="{StaticResource BgPanelBrush}" BorderBrush="{StaticResource BorderColorBrush}" BorderThickness="0,0,1,0">
-                <Grid>
+                <Grid RowSpacing="12" Padding="16,20,16,16">
                     <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
-                    <!-- Marca -->
-                    <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="10" Margin="20,24,16,24">
-                        <Image Source="Assets/Godzilla gym.png" Width="42" Height="42" Stretch="Uniform" />
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="GODZILLA GYM" FontSize="15" FontWeight="Bold" Foreground="White" CharacterSpacing="15" TextWrapping="Wrap" />
-                            <TextBlock Text="TERMINAL ADMIN" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource BrandOrangeBrush}" CharacterSpacing="20" Margin="0,2,0,0" TextWrapping="Wrap" />
+                    <Grid Grid.Row="0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="Socios" Style="{StaticResource PageTitleStyle}" />
+                            <TextBlock x:Name="TxtResumenSocios" Text="0 socios" Style="{StaticResource MutedTextStyle}" />
                         </StackPanel>
-                    </StackPanel>
+                        <Button x:Name="BtnNuevoSocio" Grid.Column="1" Style="{StaticResource PrimaryActionButtonStyle}" HorizontalAlignment="Right" VerticalAlignment="Center" Content="+ Nuevo socio" Click="BtnNuevoSocio_Click" />
+                    </Grid>
 
-                    <!-- Navegación -->
-                    <StackPanel Grid.Row="1" Spacing="4" Margin="12,4,12,0">
-                        <RadioButton x:Name="TabFormulario" GroupName="MainTabs" Style="{StaticResource SidebarNavItemStyle}" Checked="Tab_Checked" Tag="👤">
-                            <TextBlock Text="FORMULARIO" TextWrapping="Wrap" Width="164" />
-                        </RadioButton>
-                        <RadioButton x:Name="TabSocios" GroupName="MainTabs" Style="{StaticResource SidebarNavItemStyle}" Checked="Tab_Checked" Tag="👥">
-                            <TextBlock Text="SOCIOS" TextWrapping="Wrap" Width="164" />
-                        </RadioButton>
-                        <RadioButton x:Name="TabHistorial" GroupName="MainTabs" Style="{StaticResource SidebarNavItemStyle}" Checked="Tab_Checked" Tag="🧾">
-                            <TextBlock Text="HISTORIAL DE PAGOS" TextWrapping="Wrap" Width="164" />
-                        </RadioButton>
-                        <RadioButton x:Name="TabGanancias" GroupName="MainTabs" Style="{StaticResource SidebarNavItemStyle}" Checked="Tab_Checked" Tag="💰">
-                            <TextBlock Text="GANANCIAS" TextWrapping="Wrap" Width="164" />
-                        </RadioButton>
-                        <RadioButton x:Name="TabProductos" GroupName="MainTabs" Style="{StaticResource SidebarNavItemStyle}" Checked="Tab_Checked" Tag="🛒">
-                            <TextBlock Text="PRODUCTOS" TextWrapping="Wrap" Width="164" />
-                        </RadioButton>
-                        <RadioButton x:Name="TabRegistro" GroupName="MainTabs" Style="{StaticResource SidebarNavItemStyle}" Checked="Tab_Checked" Tag="🖥️">
-                            <TextBlock Text="REGISTRO" TextWrapping="Wrap" Width="164" />
-                        </RadioButton>
-                    </StackPanel>
+                    <TextBox x:Name="TxtBuscarSocio" Grid.Row="1" PlaceholderText="Buscar por nombre o DNI" TextChanged="TxtBuscarSocio_TextChanged" />
 
-                    <!-- Estado de conexión -->
-                    <StackPanel Grid.Row="2" Margin="16,12,16,20" Spacing="10">
-                        <Border BorderBrush="{StaticResource BorderColorBrush}" BorderThickness="0,1,0,0" />
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <Ellipse x:Name="DotEstadoArduino" Width="8" Height="8" Fill="{StaticResource AccentRedBrush}" />
-                            <TextBlock x:Name="TxtEstadoArduino" Text="ARDUINO: SIN CONEXIÓN" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" CharacterSpacing="5" TextWrapping="Wrap" />
-                        </StackPanel>
-                    </StackPanel>
+                    <Grid Grid.Row="2" ColumnSpacing="6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <RadioButton x:Name="FiltroTodos" Grid.Column="0" GroupName="FiltroSocios" Style="{StaticResource TabButtonStyle}" HorizontalAlignment="Stretch" Padding="6,8" Checked="FiltroSocios_Checked">
+                            <TextBlock x:Name="TxtFiltroTodos" Text="Todos" />
+                        </RadioButton>
+                        <RadioButton x:Name="FiltroAlDia" Grid.Column="1" GroupName="FiltroSocios" Style="{StaticResource TabButtonStyle}" HorizontalAlignment="Stretch" Padding="6,8" Checked="FiltroSocios_Checked">
+                            <TextBlock x:Name="TxtFiltroAlDia" Text="Al día" />
+                        </RadioButton>
+                        <RadioButton x:Name="FiltroVencidos" Grid.Column="2" GroupName="FiltroSocios" Style="{StaticResource TabButtonStyle}" HorizontalAlignment="Stretch" Padding="6,8" Checked="FiltroSocios_Checked">
+                            <TextBlock x:Name="TxtFiltroVencidos" Text="Vencidos" />
+                        </RadioButton>
+                    </Grid>
+
+                    <ListView x:Name="ListaSocios" Grid.Row="3" Margin="-6,0" SelectionMode="Single"
+                              ItemContainerStyle="{StaticResource ListaLateralItemStyle}"
+                              SelectionChanged="ListaSocios_SelectionChanged">
+                        <ListView.ItemTemplate>
+                            <DataTemplate x:DataType="local:SocioItem">
+                                <Grid ColumnSpacing="12" Padding="0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Width="36" Height="36" CornerRadius="18" Background="{StaticResource AccentSoftBrush}">
+                                        <TextBlock Text="{x:Bind Iniciales}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Border>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock Text="{x:Bind NombreCompleto}" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{x:Bind Detalle}" FontSize="12" Foreground="{StaticResource TextMutedBrush}" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                    <Ellipse Grid.Column="2" Width="8" Height="8" Fill="{x:Bind EstadoBrush}" VerticalAlignment="Center" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                    <TextBlock x:Name="TxtListaVacia" Grid.Row="3" Style="{StaticResource MutedTextStyle}" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" Visibility="Collapsed" />
+
+                    <Button x:Name="BtnExportarSocios" Grid.Row="4" Style="{StaticResource SecondaryActionButtonStyle}" Content="Exportar socios a CSV" Click="BtnExportarSocios_Click" />
                 </Grid>
             </Border>
 
-            <!-- Panel de contenido -->
             <Grid Grid.Column="1">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
-                </Grid.RowDefinitions>
+                <!-- Sin selección -->
+                <StackPanel x:Name="PanelSinSeleccion" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
+                    <TextBlock Text="👤" FontSize="48" HorizontalAlignment="Center" Opacity="0.6" />
+                    <TextBlock Text="Seleccioná un socio de la lista" Style="{StaticResource SectionHeaderStyle}" HorizontalAlignment="Center" />
+                    <TextBlock Text="o creá uno nuevo con el botón “+ Nuevo socio”." Style="{StaticResource MutedTextStyle}" HorizontalAlignment="Center" />
+                </StackPanel>
 
-                <!-- Barra superior compartida: título/subtítulo de la vista + buscador -->
-                <Grid Grid.Row="0" Margin="32,16,32,12">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
+                <!-- Ficha del socio -->
+                <ScrollViewer x:Name="PanelFicha" Visibility="Collapsed" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled">
+                    <Grid Padding="32,24,32,32">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" MaxWidth="1100" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                    <StackPanel Spacing="16">
+                        <Border Style="{StaticResource CardBorderStyle}">
+                            <Grid ColumnSpacing="16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Border Width="64" Height="64" CornerRadius="32" Background="{StaticResource AccentSoftBrush}" VerticalAlignment="Center">
+                                    <TextBlock x:Name="FichaIniciales" FontSize="22" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
+                                    <StackPanel Orientation="Horizontal" Spacing="10">
+                                        <TextBlock x:Name="FichaNombre" FontSize="22" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" IsTextSelectionEnabled="True" />
+                                        <Border x:Name="FichaEstado" CornerRadius="999" Padding="10,2" BorderThickness="1" VerticalAlignment="Center">
+                                            <TextBlock x:Name="FichaEstadoTexto" FontSize="11" FontWeight="SemiBold" />
+                                        </Border>
+                                    </StackPanel>
+                                    <TextBlock x:Name="FichaSubtitulo" Style="{StaticResource MutedTextStyle}" IsTextSelectionEnabled="True" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                    <Button x:Name="BtnCobrarCuota" Style="{StaticResource PrimaryActionButtonStyle}" HorizontalAlignment="Left" Content="Cobrar cuota" Click="BtnCobrarCuota_Click" />
+                                    <Button x:Name="BtnEditarSocio" Style="{StaticResource SecondaryActionButtonStyle}" HorizontalAlignment="Left" Padding="14,11" Content="Editar" Click="BtnEditarSocio_Click" />
+                                    <Button x:Name="BtnEliminarSocio" Style="{StaticResource DangerActionButtonStyle}" HorizontalAlignment="Left" Padding="14,11" Content="Eliminar" Click="BtnEliminarSocio_Click" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
 
-                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                        <TextBlock x:Name="TxtViewTitle" Text="FORMULARIO" FontSize="24" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" />
-                        <TextBlock x:Name="TxtViewSubtitle" Text="Alta y edición de socios" FontSize="13" Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0" />
-                    </StackPanel>
+                        <Grid ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
 
-                    <StackPanel x:Name="HeaderSearchPanel" Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                        <AutoSuggestBox x:Name="AutoBuscar" Width="280" PlaceholderText="DNI o nombre..." QueryIcon="Find" />
-                        <Button x:Name="BtnBuscar" Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,0" Height="40">
-                            <TextBlock Text="🔍" FontSize="14" />
-                        </Button>
-                        <Button x:Name="BtnBuscarPorTag" Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,0" Height="40">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <TextBlock Text="🏷️" FontSize="14" />
-                                <TextBlock x:Name="TxtBtnBuscarPorTag" Text="BUSCAR CON TAG" FontSize="11" VerticalAlignment="Center" TextWrapping="NoWrap" />
+                            <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}">
+                                <StackPanel Spacing="14">
+                                    <TextBlock Text="Datos personales" Style="{StaticResource SectionHeaderStyle}" />
+                                    <Grid ColumnSpacing="16" RowSpacing="14">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+                                        <StackPanel Grid.Row="0" Grid.Column="0">
+                                            <TextBlock Text="Fecha de nacimiento" Style="{StaticResource FieldLabelStyle}" />
+                                            <TextBlock x:Name="FichaNacimiento" Style="{StaticResource ValueTextStyle}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Row="0" Grid.Column="1">
+                                            <TextBlock Text="Teléfono" Style="{StaticResource FieldLabelStyle}" />
+                                            <TextBlock x:Name="FichaTelefono" Style="{StaticResource ValueTextStyle}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Row="1" Grid.Column="0">
+                                            <TextBlock Text="Contacto de emergencia" Style="{StaticResource FieldLabelStyle}" />
+                                            <TextBlock x:Name="FichaContacto" Style="{StaticResource ValueTextStyle}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Row="1" Grid.Column="1">
+                                            <TextBlock Text="Teléfono de emergencia" Style="{StaticResource FieldLabelStyle}" />
+                                            <TextBlock x:Name="FichaContactoTelefono" Style="{StaticResource ValueTextStyle}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Grid.Column="1" Style="{StaticResource CardBorderStyle}">
+                                <StackPanel Spacing="14">
+                                    <TextBlock Text="Membresía" Style="{StaticResource SectionHeaderStyle}" />
+                                    <Grid ColumnSpacing="16" RowSpacing="14">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+                                        <StackPanel Grid.Row="0" Grid.Column="0">
+                                            <TextBlock Text="Actividad" Style="{StaticResource FieldLabelStyle}" />
+                                            <TextBlock x:Name="FichaActividad" Style="{StaticResource ValueTextStyle}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Row="0" Grid.Column="1">
+                                            <TextBlock Text="Plan" Style="{StaticResource FieldLabelStyle}" />
+                                            <TextBlock x:Name="FichaPlan" Style="{StaticResource ValueTextStyle}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Row="1" Grid.Column="0">
+                                            <TextBlock Text="Vencimiento" Style="{StaticResource FieldLabelStyle}" />
+                                            <TextBlock x:Name="FichaVencimiento" Style="{StaticResource ValueTextStyle}" />
+                                            <TextBlock x:Name="FichaVencimientoDetalle" Style="{StaticResource MutedTextStyle}" FontSize="12" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Row="1" Grid.Column="1">
+                                            <TextBlock Text="Socio desde" Style="{StaticResource FieldLabelStyle}" />
+                                            <TextBlock x:Name="FichaAlta" Style="{StaticResource ValueTextStyle}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <!-- Historial de pagos -->
+                        <Border Style="{StaticResource CardBorderStyle}" Padding="0">
+                            <StackPanel>
+                                <TextBlock Text="Historial de pagos" Style="{StaticResource SectionHeaderStyle}" Margin="20,18,20,12" />
+                                <Grid Style="{StaticResource TablaHeaderStyle}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="140" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="120" />
+                                        <ColumnDefinition Width="110" />
+                                        <ColumnDefinition Width="110" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="Fecha" Style="{StaticResource TableHeaderTextStyle}" />
+                                    <TextBlock Grid.Column="1" Text="Plan / concepto" Style="{StaticResource TableHeaderTextStyle}" />
+                                    <TextBlock Grid.Column="2" Text="Medio" Style="{StaticResource TableHeaderTextStyle}" />
+                                    <TextBlock Grid.Column="3" Text="Nuevo venc." Style="{StaticResource TableHeaderTextStyle}" />
+                                    <TextBlock Grid.Column="4" Text="Monto" Style="{StaticResource TableHeaderTextStyle}" TextAlignment="Right" />
+                                </Grid>
+                                <ListView x:Name="ListaHistorial" SelectionMode="None" MaxHeight="320" ItemContainerStyle="{StaticResource TablaItemStyle}">
+                                    <ListView.ItemTemplate>
+                                        <DataTemplate x:DataType="local:PagoItem">
+                                            <Grid ColumnSpacing="12" Padding="0,10">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="140" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="120" />
+                                                    <ColumnDefinition Width="110" />
+                                                    <ColumnDefinition Width="110" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Grid.Column="0" Text="{x:Bind Fecha}" Style="{StaticResource TableRowTextStyle}" />
+                                                <TextBlock Grid.Column="1" Text="{x:Bind Detalle}" Style="{StaticResource TableRowTextStyle}" />
+                                                <TextBlock Grid.Column="2" Text="{x:Bind Medio}" Style="{StaticResource TableRowTextStyle}" />
+                                                <TextBlock Grid.Column="3" Text="{x:Bind Vence}" Style="{StaticResource TableRowTextStyle}" />
+                                                <TextBlock Grid.Column="4" Text="{x:Bind Monto}" Style="{StaticResource TableRowTextStyle}" FontWeight="SemiBold" TextAlignment="Right" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ListView.ItemTemplate>
+                                </ListView>
+                                <TextBlock x:Name="TxtHistorialVacio" Text="Todavía no tiene pagos registrados." Style="{StaticResource MutedTextStyle}" Margin="20,16" Visibility="Collapsed" />
                             </StackPanel>
-                        </Button>
-                    </StackPanel>
-                </Grid>
+                        </Border>
 
-            <Grid x:Name="FormularioTab" Grid.Row="1">
-            <Grid.Resources>
-                <!-- Versiones achicadas de los estilos compartidos, solo para esta pestaña -->
-                <Style x:Key="CardBorderStyle" TargetType="Border">
-                    <Setter Property="Background" Value="{StaticResource BgPanelBrush}" />
-                    <Setter Property="BorderBrush" Value="{StaticResource BorderColorBrush}" />
-                    <Setter Property="BorderThickness" Value="1" />
-                    <Setter Property="CornerRadius" Value="12" />
-                    <Setter Property="Padding" Value="18" />
-                </Style>
-                <Style x:Key="SectionHeaderStyle" TargetType="TextBlock">
-                    <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
-                    <Setter Property="FontSize" Value="18" />
-                    <Setter Property="FontWeight" Value="Bold" />
-                    <Setter Property="CharacterSpacing" Value="30" />
-                    <Setter Property="TextWrapping" Value="Wrap" />
-                </Style>
-                <Style x:Key="FieldLabelStyle" TargetType="TextBlock">
-                    <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
-                    <Setter Property="FontSize" Value="12" />
-                    <Setter Property="FontWeight" Value="SemiBold" />
-                    <Setter Property="CharacterSpacing" Value="20" />
-                    <Setter Property="Margin" Value="0,0,0,5" />
-                    <Setter Property="TextWrapping" Value="Wrap" />
-                </Style>
-                <Style TargetType="TextBox">
-                    <Setter Property="Background" Value="{StaticResource BgInputBrush}" />
-                    <Setter Property="BorderBrush" Value="{StaticResource BorderColorBrush}" />
-                    <Setter Property="BorderThickness" Value="1" />
-                    <Setter Property="CornerRadius" Value="8" />
-                    <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
-                    <Setter Property="FontSize" Value="13" />
-                    <Setter Property="Padding" Value="10,9" />
-                </Style>
-                <Style TargetType="ComboBox">
-                    <Setter Property="Background" Value="{StaticResource BgInputBrush}" />
-                    <Setter Property="BorderBrush" Value="{StaticResource BorderColorBrush}" />
-                    <Setter Property="BorderThickness" Value="1" />
-                    <Setter Property="CornerRadius" Value="8" />
-                    <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
-                    <Setter Property="FontSize" Value="13" />
-                    <Setter Property="Padding" Value="10,9" />
-                    <Setter Property="HorizontalAlignment" Value="Stretch" />
-                    <Setter Property="HorizontalContentAlignment" Value="Left" />
-                </Style>
-                <Style TargetType="CalendarDatePicker">
-                    <Setter Property="Background" Value="{StaticResource BgInputBrush}" />
-                    <Setter Property="BorderBrush" Value="{StaticResource BorderColorBrush}" />
-                    <Setter Property="BorderThickness" Value="1" />
-                    <Setter Property="CornerRadius" Value="8" />
-                    <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
-                    <Setter Property="FontSize" Value="13" />
-                    <Setter Property="HorizontalAlignment" Value="Stretch" />
-                    <Setter Property="HorizontalContentAlignment" Value="Left" />
-                </Style>
-                <Style x:Key="PrimaryActionButtonStyle" TargetType="Button">
-                    <Setter Property="Background" Value="{StaticResource PrimaryGradientBrush}" />
-                    <Setter Property="Foreground" Value="White" />
-                    <Setter Property="FontSize" Value="15" />
-                    <Setter Property="FontWeight" Value="Bold" />
-                    <Setter Property="CharacterSpacing" Value="16" />
-                    <Setter Property="CornerRadius" Value="8" />
-                    <Setter Property="Padding" Value="13,11" />
-                    <Setter Property="HorizontalAlignment" Value="Stretch" />
-                    <Setter Property="HorizontalContentAlignment" Value="Center" />
-                    <Setter Property="BorderThickness" Value="0" />
-                </Style>
-                <Style x:Key="SecondaryActionButtonStyle" TargetType="Button">
-                    <Setter Property="Background" Value="#1F2937" />
-                    <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
-                    <Setter Property="FontSize" Value="11" />
-                    <Setter Property="FontWeight" Value="SemiBold" />
-                    <Setter Property="CharacterSpacing" Value="8" />
-                    <Setter Property="CornerRadius" Value="8" />
-                    <Setter Property="Padding" Value="10,8" />
-                    <Setter Property="BorderBrush" Value="#374151" />
-                    <Setter Property="BorderThickness" Value="1" />
-                    <Setter Property="HorizontalAlignment" Value="Stretch" />
-                    <Setter Property="HorizontalContentAlignment" Value="Center" />
-                </Style>
-                <Style x:Key="AddActionButtonStyle" TargetType="Button">
-                    <Setter Property="Background" Value="#008732" />
-                    <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
-                    <Setter Property="FontSize" Value="11" />
-                    <Setter Property="FontWeight" Value="SemiBold" />
-                    <Setter Property="CharacterSpacing" Value="8" />
-                    <Setter Property="CornerRadius" Value="8" />
-                    <Setter Property="Padding" Value="10,8" />
-                    <Setter Property="BorderBrush" Value="#374151" />
-                    <Setter Property="BorderThickness" Value="1" />
-                    <Setter Property="HorizontalAlignment" Value="Stretch" />
-                    <Setter Property="HorizontalContentAlignment" Value="Center" />
-                </Style>
-                <Style x:Key="DangerActionButtonStyle" TargetType="Button">
-                    <Setter Property="Background" Value="#2A1215" />
-                    <Setter Property="Foreground" Value="#F3A6A6" />
-                    <Setter Property="FontSize" Value="11" />
-                    <Setter Property="FontWeight" Value="SemiBold" />
-                    <Setter Property="CharacterSpacing" Value="8" />
-                    <Setter Property="CornerRadius" Value="8" />
-                    <Setter Property="Padding" Value="10,8" />
-                    <Setter Property="BorderBrush" Value="#5C1A1F" />
-                    <Setter Property="BorderThickness" Value="1" />
-                    <Setter Property="HorizontalAlignment" Value="Stretch" />
-                    <Setter Property="HorizontalContentAlignment" Value="Center" />
-                </Style>
-            </Grid.Resources>
-            <ScrollViewer Padding="24,0,24,24">
-            <Grid ColumnSpacing="12">
+                        <!-- Últimos accesos -->
+                        <Border Style="{StaticResource CardBorderStyle}" Padding="0">
+                            <StackPanel>
+                                <TextBlock Text="Últimos accesos" Style="{StaticResource SectionHeaderStyle}" Margin="20,18,20,12" />
+                                <Grid Style="{StaticResource TablaHeaderStyle}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="140" />
+                                        <ColumnDefinition Width="120" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="Fecha" Style="{StaticResource TableHeaderTextStyle}" />
+                                    <TextBlock Grid.Column="1" Text="Resultado" Style="{StaticResource TableHeaderTextStyle}" />
+                                    <TextBlock Grid.Column="2" Text="Detalle" Style="{StaticResource TableHeaderTextStyle}" />
+                                </Grid>
+                                <ListView x:Name="ListaAccesos" SelectionMode="None" MaxHeight="320" ItemContainerStyle="{StaticResource TablaItemStyle}">
+                                    <ListView.ItemTemplate>
+                                        <DataTemplate x:DataType="local:AccesoItem">
+                                            <Grid ColumnSpacing="12" Padding="0,10">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="140" />
+                                                    <ColumnDefinition Width="120" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Grid.Column="0" Text="{x:Bind Fecha}" Style="{StaticResource TableRowTextStyle}" />
+                                                <TextBlock Grid.Column="1" Text="{x:Bind Resultado}" Style="{StaticResource TableRowTextStyle}" Foreground="{x:Bind ResultadoBrush}" FontWeight="SemiBold" />
+                                                <TextBlock Grid.Column="2" Text="{x:Bind Motivo}" Style="{StaticResource TableRowTextStyle}" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ListView.ItemTemplate>
+                                </ListView>
+                                <TextBlock x:Name="TxtAccesosVacio" Text="Todavía no registró accesos." Style="{StaticResource MutedTextStyle}" Margin="20,16" Visibility="Collapsed" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                    </Grid>
+                </ScrollViewer>
+
+                <!-- Alta / edición -->
+                <ScrollViewer x:Name="PanelEditor" Visibility="Collapsed" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled">
+                    <Grid Padding="32,24,32,32">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" MaxWidth="900" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                    <StackPanel Spacing="16">
+                        <TextBlock x:Name="TxtEditorTitulo" Text="Nuevo socio" Style="{StaticResource PageTitleStyle}" />
+
+                        <Border Style="{StaticResource CardBorderStyle}">
+                            <StackPanel Spacing="14">
+                                <TextBlock Text="Datos personales" Style="{StaticResource SectionHeaderStyle}" />
+                                <Grid ColumnSpacing="16" RowSpacing="14">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+
+                                    <StackPanel Grid.Row="0" Grid.Column="0">
+                                        <TextBlock Text="DNI *" Style="{StaticResource FieldLabelStyle}" />
+                                        <TextBox x:Name="TxtDni" PlaceholderText="Solo números (es el código de ingreso)" MaxLength="10" BeforeTextChanging="TxtSoloNumeros_BeforeTextChanging" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Row="0" Grid.Column="1">
+                                        <TextBlock Text="Fecha de nacimiento" Style="{StaticResource FieldLabelStyle}" />
+                                        <CalendarDatePicker x:Name="DpFechaNacimiento" PlaceholderText="Elegir fecha" DateFormat="{}{day.integer(2)}/{month.integer(2)}/{year.full}" />
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Row="1" Grid.Column="0">
+                                        <TextBlock Text="Nombres *" Style="{StaticResource FieldLabelStyle}" />
+                                        <TextBox x:Name="TxtNombres" BeforeTextChanging="TxtSoloLetras_BeforeTextChanging" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Row="1" Grid.Column="1">
+                                        <TextBlock Text="Apellido *" Style="{StaticResource FieldLabelStyle}" />
+                                        <TextBox x:Name="TxtApellido" BeforeTextChanging="TxtSoloLetras_BeforeTextChanging" />
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2">
+                                        <TextBlock Text="Teléfono" Style="{StaticResource FieldLabelStyle}" />
+                                        <TextBox x:Name="TxtTelefono" PlaceholderText="11 0000-0000" BeforeTextChanging="TxtSoloTelefono_BeforeTextChanging" />
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Row="3" Grid.Column="0">
+                                        <TextBlock Text="Contacto de emergencia" Style="{StaticResource FieldLabelStyle}" />
+                                        <TextBox x:Name="TxtContactoNombre" PlaceholderText="Nombre (ej.: madre)" BeforeTextChanging="TxtSoloLetras_BeforeTextChanging" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Row="3" Grid.Column="1">
+                                        <TextBlock Text="Teléfono de emergencia" Style="{StaticResource FieldLabelStyle}" />
+                                        <TextBox x:Name="TxtContactoTelefono" BeforeTextChanging="TxtSoloTelefono_BeforeTextChanging" />
+                                    </StackPanel>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource CardBorderStyle}">
+                            <StackPanel Spacing="14">
+                                <TextBlock Text="Membresía" Style="{StaticResource SectionHeaderStyle}" />
+                                <Grid ColumnSpacing="16" RowSpacing="14">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+
+                                    <StackPanel Grid.Row="0" Grid.Column="0">
+                                        <TextBlock Text="Actividad" Style="{StaticResource FieldLabelStyle}" />
+                                        <TextBox x:Name="TxtActividad" PlaceholderText="Ej.: Musculación" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Row="0" Grid.Column="1">
+                                        <TextBlock x:Name="TxtLabelPlan" Text="Plan" Style="{StaticResource FieldLabelStyle}" />
+                                        <ComboBox x:Name="CmbPlanSocio" PlaceholderText="Elegí un plan" />
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Row="1" Grid.Column="0">
+                                        <TextBlock Text="Vencimiento" Style="{StaticResource FieldLabelStyle}" />
+                                        <CalendarDatePicker x:Name="DpVencimiento" PlaceholderText="Automático" DateFormat="{}{day.integer(2)}/{month.integer(2)}/{year.full}" />
+                                    </StackPanel>
+                                    <StackPanel x:Name="PanelMedioPago" Grid.Row="1" Grid.Column="1">
+                                        <TextBlock Text="Medio de pago" Style="{StaticResource FieldLabelStyle}" />
+                                        <Grid ColumnSpacing="8">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <RadioButton x:Name="RbPagoEfectivo" Grid.Column="0" GroupName="MedioPagoAlta" Style="{StaticResource TabButtonStyle}" HorizontalAlignment="Stretch" Content="Efectivo" />
+                                            <RadioButton x:Name="RbPagoTransferencia" Grid.Column="1" GroupName="MedioPagoAlta" Style="{StaticResource TabButtonStyle}" HorizontalAlignment="Stretch" Content="Transferencia" />
+                                        </Grid>
+                                    </StackPanel>
+                                </Grid>
+                                <TextBlock x:Name="TxtNotaAlta" Style="{StaticResource MutedTextStyle}"
+                                           Text="Al guardar se registra el pago del plan elegido. Si no elegís vencimiento, queda en un mes desde hoy." />
+                            </StackPanel>
+                        </Border>
+
+                        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                            <Button x:Name="BtnCancelarEdicion" Style="{StaticResource SecondaryActionButtonStyle}" HorizontalAlignment="Left" Padding="20,11" Content="Cancelar" Click="BtnCancelarEdicion_Click" />
+                            <Button x:Name="BtnGuardarSocio" Style="{StaticResource PrimaryActionButtonStyle}" HorizontalAlignment="Left" MinWidth="140" Content="Guardar" Click="BtnGuardarSocio_Click" />
+                        </StackPanel>
+                    </StackPanel>
+                    </Grid>
+                </ScrollViewer>
+            </Grid>
+        </Grid>
+
+        <!-- ================================================================
+             CAJA
+             ================================================================ -->
+        <Grid x:Name="PaginaCaja" Grid.Row="1" Visibility="Collapsed" Padding="32,24,32,32" RowSpacing="16">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <StackPanel Grid.Row="0">
+                <TextBlock Text="Caja" Style="{StaticResource PageTitleStyle}" />
+                <TextBlock Text="Ingresos por cuotas y venta de productos" Style="{StaticResource MutedTextStyle}" />
+            </StackPanel>
+
+            <Grid Grid.Row="1" ColumnSpacing="16">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="1*" />
-                    <ColumnDefinition Width="1*" />
-                    <ColumnDefinition Width="1*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-
-                <!-- Columna izquierda: Perfil del Socio -->
-                <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}" VerticalAlignment="Top">
-                    <StackPanel Spacing="12">
-
-                        <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
-                                    <TextBlock Text=" PERFIL DEL SOCIO" Style="{StaticResource SectionHeaderStyle}"  />
-                        </StackPanel>
-                        <Border BorderBrush="{StaticResource BorderColorBrush}" BorderThickness="0,0,0,1" Margin="0,-9,0,-3" />
-
-                        <Grid ColumnSpacing="12">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="1*" />
-                                <ColumnDefinition Width="1*" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0">
-                                <TextBlock Text="DNI / DOCUMENTO" Style="{StaticResource FieldLabelStyle}" />
-                                <TextBox x:Name="TxtDni" PlaceholderText="Ingrese número" BeforeTextChanging="TxtSoloNumeros_BeforeTextChanging" TextChanged="TxtMayusculas_TextChanged" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="1">
-                                <TextBlock Text="TAG / LLAVERO" Style="{StaticResource FieldLabelStyle}" />
-                                <TextBox x:Name="TxtTag" PlaceholderText="Código del llavero" BeforeTextChanging="TxtSoloNumeros_BeforeTextChanging" TextChanged="TxtMayusculas_TextChanged" />
-                            </StackPanel>
-                        </Grid>
-
-                        <Grid ColumnSpacing="12">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="1*" />
-                                <ColumnDefinition Width="1*" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0">
-                                <TextBlock Text="NOMBRES" Style="{StaticResource FieldLabelStyle}" />
-                                <TextBox x:Name="TxtNombres" PlaceholderText="Ej: Leonel" BeforeTextChanging="TxtSoloLetras_BeforeTextChanging" TextChanged="TxtMayusculas_TextChanged" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="1">
-                                <TextBlock Text="APELLIDO" Style="{StaticResource FieldLabelStyle}" />
-                                <TextBox x:Name="TxtApellido" PlaceholderText="Ej: Berland" BeforeTextChanging="TxtSoloLetras_BeforeTextChanging" TextChanged="TxtMayusculas_TextChanged" />
-                            </StackPanel>
-                        </Grid>
-
-                        <Grid ColumnSpacing="12">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="1*" />
-                                <ColumnDefinition Width="1*" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0">
-                                <TextBlock Text="FECHA DE NACIMIENTO" Style="{StaticResource FieldLabelStyle}" FontSize="10"/>
-                                <CalendarDatePicker x:Name="DpFechaNacimiento" PlaceholderText="Elegir fecha" HorizontalAlignment="Stretch" DateFormat="{}{day.integer(2)}/{month.integer(2)}/{year.full}" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="1">
-                                <TextBlock Text="TELÉFONO PRINCIPAL" Style="{StaticResource FieldLabelStyle}" />
-                                <TextBox x:Name="TxtTelefono" PlaceholderText="11 0000-0000" BeforeTextChanging="TxtSoloTelefono_BeforeTextChanging" TextChanged="TxtMayusculas_TextChanged" />
-                            </StackPanel>
-                        </Grid>
-
-                        <StackPanel Spacing="12">
-                            <StackPanel>
-                                <TextBlock Text="CONTACTO DE EMERGENCIA (NOMBRE)" Style="{StaticResource FieldLabelStyle}" TextWrapping="NoWrap" />
-                                <TextBox x:Name="TxtContactoNombre" PlaceholderText="Nombre (Ej: Madre)" BeforeTextChanging="TxtSoloLetras_BeforeTextChanging" TextChanged="TxtMayusculas_TextChanged" />
-                            </StackPanel>
-                            <StackPanel>
-                                <TextBlock Text="CONTACTO DE EMERGENCIA (TELÉFONO)" Style="{StaticResource FieldLabelStyle}" TextWrapping="NoWrap" />
-                                <TextBox x:Name="TxtContactoTelefono" PlaceholderText="Número de teléfono" BeforeTextChanging="TxtSoloTelefono_BeforeTextChanging" TextChanged="TxtMayusculas_TextChanged" />
-                            </StackPanel>
-                        </StackPanel>
-
-                        <Button x:Name="BtnCargarConTag" Style="{StaticResource PrimaryActionButtonStyle}" FontSize="11" Padding="8,10">
-                            <StackPanel Orientation="Horizontal" Spacing="5" HorizontalAlignment="Center">
-                                <TextBlock Text="🏷️" FontSize="12" />
-                                <TextBlock x:Name="TxtBtnCargarConTag" Text="CARGAR CON TAG" />
-                            </StackPanel>
-                        </Button>
-
-                        <Button x:Name="BtnLimpiarFormulario" Style="{StaticResource SecondaryActionButtonStyle}">
-                            <StackPanel Orientation="Horizontal" Spacing="5" HorizontalAlignment="Center">
-                                <TextBlock Text="❌" FontSize="12" />
-                                <TextBlock Text="LIMPIAR FORMULARIO" />
-                            </StackPanel>
-                        </Button>
-
-                        <Border BorderBrush="{StaticResource BorderColorBrush}" BorderThickness="0,0,0,1" Margin="0,3,0,-3" />
-
-                       
-
+                <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Hoy" Style="{StaticResource FieldLabelStyle}" />
+                        <TextBlock x:Name="TxtCajaHoy" Text="$0" Style="{StaticResource KpiValueStyle}" Foreground="{StaticResource AccentGreenBrush}" />
+                        <TextBlock x:Name="TxtCajaHoyDetalle" Style="{StaticResource MutedTextStyle}" FontSize="12" />
                     </StackPanel>
                 </Border>
+                <Border Grid.Column="1" Style="{StaticResource CardBorderStyle}">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Este mes" Style="{StaticResource FieldLabelStyle}" />
+                        <TextBlock x:Name="TxtCajaMes" Text="$0" Style="{StaticResource KpiValueStyle}" />
+                        <TextBlock x:Name="TxtCajaMesDetalle" Style="{StaticResource MutedTextStyle}" FontSize="12" />
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="2" Style="{StaticResource CardBorderStyle}">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Este año" Style="{StaticResource FieldLabelStyle}" />
+                        <TextBlock x:Name="TxtCajaAnio" Text="$0" Style="{StaticResource KpiValueStyle}" />
+                        <TextBlock x:Name="TxtCajaAnioDetalle" Style="{StaticResource MutedTextStyle}" FontSize="12" />
+                    </StackPanel>
+                </Border>
+            </Grid>
 
-                <!-- Columna central: Estado de cuenta -->
-                <StackPanel Grid.Column="1" Spacing="18">
+            <Grid Grid.Row="2" ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="220" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <CalendarDatePicker x:Name="DpCajaDia" Grid.Column="0" PlaceholderText="Ver un día puntual" DateFormat="{}{day.integer(2)}/{month.integer(2)}/{year.full}" DateChanged="DpCajaDia_DateChanged" />
+                <Button x:Name="BtnCajaVerAnio" Grid.Column="1" Style="{StaticResource SecondaryActionButtonStyle}" HorizontalAlignment="Left" Content="Ver todo el año" Click="BtnCajaVerAnio_Click" />
+                <TextBlock x:Name="TxtCajaFiltro" Grid.Column="2" Style="{StaticResource MutedTextStyle}" VerticalAlignment="Center" HorizontalAlignment="Right" />
+            </Grid>
 
-                    <Border Style="{StaticResource CardBorderStyle}" VerticalAlignment="Top">
-                        <StackPanel Spacing="8">
-                            <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
-                                    <TextBlock Text="ESTADO DE CUENTA" Style="{StaticResource SectionHeaderStyle}" />
-                            </StackPanel>
-                            <Border BorderBrush="{StaticResource BorderColorBrush}" BorderThickness="0,0,0,1" Margin="0,-6,0,-3" />
+            <Border Grid.Row="3" Style="{StaticResource CardBorderStyle}" Padding="0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Grid Style="{StaticResource TablaHeaderStyle}" CornerRadius="10,10,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="140" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="120" />
+                            <ColumnDefinition Width="120" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Fecha" Style="{StaticResource TableHeaderTextStyle}" />
+                        <TextBlock Grid.Column="1" Text="Socio / concepto" Style="{StaticResource TableHeaderTextStyle}" />
+                        <TextBlock Grid.Column="2" Text="Plan / producto" Style="{StaticResource TableHeaderTextStyle}" />
+                        <TextBlock Grid.Column="3" Text="Medio" Style="{StaticResource TableHeaderTextStyle}" />
+                        <TextBlock Grid.Column="4" Text="Monto" Style="{StaticResource TableHeaderTextStyle}" TextAlignment="Right" />
+                    </Grid>
+                    <ListView x:Name="ListaCaja" Grid.Row="1" SelectionMode="None" ItemContainerStyle="{StaticResource TablaItemStyle}">
+                        <ListView.ItemTemplate>
+                            <DataTemplate x:DataType="local:PagoItem">
+                                <Grid ColumnSpacing="12" Padding="0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="140" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="120" />
+                                        <ColumnDefinition Width="120" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{x:Bind Fecha}" Style="{StaticResource TableRowTextStyle}" />
+                                    <TextBlock Grid.Column="1" Text="{x:Bind Concepto}" Style="{StaticResource TableRowTextStyle}" />
+                                    <TextBlock Grid.Column="2" Text="{x:Bind Detalle}" Style="{StaticResource TableRowTextStyle}" />
+                                    <TextBlock Grid.Column="3" Text="{x:Bind Medio}" Style="{StaticResource TableRowTextStyle}" />
+                                    <TextBlock Grid.Column="4" Text="{x:Bind Monto}" Style="{StaticResource TableRowTextStyle}" FontWeight="SemiBold" TextAlignment="Right" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                    <TextBlock x:Name="TxtCajaVacia" Grid.Row="1" Style="{StaticResource MutedTextStyle}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" />
+                </Grid>
+            </Border>
+        </Grid>
 
-                            <StackPanel Spacing="8">
-                                <StackPanel>
-                                    <TextBlock Text="ACTIVIDAD PRINCIPAL" Style="{StaticResource FieldLabelStyle}" TextWrapping="NoWrap" />
-                                    <TextBox x:Name="TxtActividad" PlaceholderText="Ej: Musculación Libre" BeforeTextChanging="TxtSoloLetras_BeforeTextChanging" TextChanged="TxtMayusculas_TextChanged" />
-                                </StackPanel>
-                                <StackPanel>
-                                    <TextBlock Text="VENCIMIENTO" Style="{StaticResource FieldLabelStyle}" TextWrapping="NoWrap" />
-                                    <CalendarDatePicker x:Name="DpVencimiento" PlaceholderText="Auto: hoy + 1 mes" HorizontalAlignment="Stretch" DateFormat="{}{day.integer(2)}/{month.integer(2)}/{year.full}" />
-                                </StackPanel>
-                            </StackPanel>
+        <!-- ================================================================
+             PLANES Y PRODUCTOS: lista + ficha
+             ================================================================ -->
+        <Grid x:Name="PaginaCatalogo" Grid.Row="1" Visibility="Collapsed">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="360" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
 
-                            <StackPanel>
-                                <TextBlock Text="PLAN / ARANCEL" Style="{StaticResource FieldLabelStyle}" />
-                                <Grid ColumnSpacing="6">
+            <Border Grid.Column="0" Background="{StaticResource BgPanelBrush}" BorderBrush="{StaticResource BorderColorBrush}" BorderThickness="0,0,1,0">
+                <Grid RowSpacing="12" Padding="16,20,16,16">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Planes y productos" Style="{StaticResource PageTitleStyle}" VerticalAlignment="Center" />
+                        <Button x:Name="BtnNuevoCatalogo" Grid.Column="1" Style="{StaticResource PrimaryActionButtonStyle}" HorizontalAlignment="Right" VerticalAlignment="Center" Content="+ Nuevo" Click="BtnNuevoCatalogo_Click" />
+                    </Grid>
+
+                    <Grid Grid.Row="1" ColumnSpacing="6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <RadioButton x:Name="TabCatalogoPlanes" Grid.Column="0" GroupName="TabCatalogo" Style="{StaticResource TabButtonStyle}" HorizontalAlignment="Stretch" Content="Planes" Checked="TabCatalogo_Checked" />
+                        <RadioButton x:Name="TabCatalogoProductos" Grid.Column="1" GroupName="TabCatalogo" Style="{StaticResource TabButtonStyle}" HorizontalAlignment="Stretch" Content="Productos" Checked="TabCatalogo_Checked" />
+                    </Grid>
+
+                    <ListView x:Name="ListaCatalogo" Grid.Row="2" Margin="-6,0" SelectionMode="Single"
+                              ItemContainerStyle="{StaticResource ListaLateralItemStyle}"
+                              SelectionChanged="ListaCatalogo_SelectionChanged">
+                        <ListView.ItemTemplate>
+                            <DataTemplate x:DataType="local:CatalogoItem">
+                                <Grid ColumnSpacing="12" Padding="0,12">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <ComboBox x:Name="CmbArancel" Grid.Column="0" PlaceholderText="Seleccione arancel..." HorizontalAlignment="Stretch" />
-                                    <Button x:Name="BtnEliminarPlan" Grid.Column="1" Style="{StaticResource DangerActionButtonStyle}" Padding="8,0" VerticalAlignment="Stretch">
-                                        <TextBlock Text="❌" />
-                                    </Button>
+                                    <TextBlock Text="{x:Bind Nombre}" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Text="{x:Bind PrecioTexto}" FontSize="14" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
                                 </Grid>
-
-                                <Border BorderBrush="{StaticResource BorderColorBrush}" BorderThickness="0,0,0,1" Margin="0,9,0,6" />
-                                <TextBlock Text="CREAR PLAN NUEVO" Style="{StaticResource FieldLabelStyle}" />
-                                <Grid ColumnSpacing="6" Margin="0,3,0,6">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="2*" />
-                                        <ColumnDefinition Width="1*" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBox x:Name="TxtNuevoPlanNombre" Grid.Column="0" PlaceholderText="Nombre del plan" TextChanged="TxtMayusculas_TextChanged" />
-                                    <TextBox x:Name="TxtNuevoPlanPrecio" Grid.Column="1" PlaceholderText="Precio" BeforeTextChanging="TxtSoloNumeros_BeforeTextChanging" TextChanged="TxtMayusculas_TextChanged" />
-                                </Grid>
-                                <Button x:Name="BtnAgregarPlan" Style="{StaticResource SecondaryActionButtonStyle}">
-                                    <StackPanel Orientation="Horizontal" Spacing="5" HorizontalAlignment="Center">
-                                        <TextBlock Text="➕ AGREGAR PLAN" />
-                                    </StackPanel>
-                                </Button>
-                            </StackPanel>
-
-                            <StackPanel>
-                                <TextBlock Text="FECHA DE ALTA (AUTOMÁTICO)" Style="{StaticResource FieldLabelStyle}" />
-                                <CalendarDatePicker x:Name="DpFechaAlta" PlaceholderText="Se pone sola" DateFormat="{}{day.integer(2)}/{month.integer(2)}/{year.full}" IsEnabled="False" />
-                            </StackPanel>
-
-                            <StackPanel>
-                                <TextBlock Text="MÉTODO DE PAGO" Style="{StaticResource FieldLabelStyle}" />
-                                <Grid ColumnSpacing="8">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="1*" />
-                                        <ColumnDefinition Width="1*" />
-                                    </Grid.ColumnDefinitions>
-                                    <RadioButton x:Name="RbPagoEfectivo" Grid.Column="0" GroupName="MetodoPago" Style="{StaticResource TabButtonStyle}" HorizontalAlignment="Stretch" IsChecked="True">
-                                        <TextBlock Text="💵 EFECTIVO" />
-                                    </RadioButton>
-                                    <RadioButton x:Name="RbPagoTransferencia" Grid.Column="1" GroupName="MetodoPago" Style="{StaticResource TabButtonStyle}" HorizontalAlignment="Stretch">
-                                        <TextBlock Text="🏦 TRANS." />
-                                    </RadioButton>
-                                </Grid>
-                            </StackPanel>
-
-                            <Border BorderBrush="{StaticResource BorderColorBrush}" BorderThickness="0,0,0,1" Margin="0,3,0,-3" />
-
-                            <Button x:Name="BtnActualizarPago" Style="{StaticResource PrimaryActionButtonStyle}">
-                                <StackPanel Orientation="Horizontal" Spacing="5" HorizontalAlignment="Center">
-                                    <TextBlock Text="🔄" FontSize="12" />
-                                    <TextBlock Text="ACTUALIZAR PAGO" />
-                                </StackPanel>
-                            </Button>
-                        </StackPanel>
-                    </Border>
-
-                </StackPanel>
-
-                <!-- Columna derecha: Control de acceso + Estado del sistema -->
-                <StackPanel Grid.Column="2" Spacing="18">
-
-                    <Border Style="{StaticResource CardBorderStyle}" VerticalAlignment="Top">
-                        <StackPanel Spacing="12">
-                            <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
-                                <TextBlock Text="CONTROL DE ACCESO" Style="{StaticResource SectionHeaderStyle}" />
-                            </StackPanel>
-                            <Border BorderBrush="{StaticResource BorderColorBrush}" BorderThickness="0,0,0,1" Margin="0,-6,0,-3" />
-
-                            <Button x:Name="BtnProbarAccesoConcedido" Style="{StaticResource SecondaryActionButtonStyle}">
-                                <StackPanel Orientation="Horizontal" Spacing="5" HorizontalAlignment="Center">
-                                            <TextBlock Text="✅ PROBAR CONCEDIDO" />
-                                </StackPanel>
-                            </Button>
-                            <Button x:Name="BtnProbarAccesoDenegado" Style="{StaticResource SecondaryActionButtonStyle}">
-                                <StackPanel Orientation="Horizontal" Spacing="5" HorizontalAlignment="Center">
-                                            <TextBlock Text="❌  PROBAR DENEGADO" />
-                                </StackPanel>
-                            </Button>
-
-                            <Button x:Name="BtnAbrirPantallaAcceso" Style="{StaticResource SecondaryActionButtonStyle}">
-                                <StackPanel Orientation="Horizontal" Spacing="5" HorizontalAlignment="Center">
-                                            <TextBlock Text="🖥️ ABRIR PANTALLA DE ACCESO" />
-                                </StackPanel>
-                            </Button>
-                            
-                            <Button x:Name="BtnNuevoSocio" Style="{StaticResource AddActionButtonStyle}">
-                                <StackPanel Orientation="Horizontal" Spacing="5" HorizontalAlignment="Center">
-                                    <TextBlock Text="➕ NUEVO SOCIO" />
-                                </StackPanel>
-                            </Button>
-
-                            <Button x:Name="BtnEditarDatos" Style="{StaticResource SecondaryActionButtonStyle}">
-                                <StackPanel Orientation="Horizontal" Spacing="5" HorizontalAlignment="Center">
-                                    <TextBlock Text="🖋️ EDITAR DATOS" />
-                                </StackPanel>
-                            </Button>
-
-                            <Button x:Name="BtnEliminarSocio" Style="{StaticResource DangerActionButtonStyle}">
-                                <StackPanel Orientation="Horizontal" Spacing="5" HorizontalAlignment="Center">
-                                    <TextBlock Text="❌ ELIMINAR SOCIO" />
-                                </StackPanel>
-                            </Button>
-                        </StackPanel>
-                    </Border>
-
-                    <Border Style="{StaticResource CardBorderStyle}" VerticalAlignment="Top">
-                        <StackPanel Spacing="12">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <TextBlock Text="⚙️" Foreground="{StaticResource BrandOrangeBrush}" FontSize="15" />
-                                <TextBlock Text="ESTADO DEL SISTEMA" Style="{StaticResource SectionHeaderStyle}" />
-                            </StackPanel>
-                            <Border BorderBrush="{StaticResource BorderColorBrush}" BorderThickness="0,0,0,1" Margin="0,-6,0,-3" />
-
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <Ellipse x:Name="DotEstadoArduino2" Width="8" Height="8" Fill="{StaticResource AccentRedBrush}" />
-                                <TextBlock x:Name="TxtEstadoArduino2" Text="ARDUINO: SIN CONEXIÓN" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" CharacterSpacing="4" TextWrapping="Wrap" />
-                            </StackPanel>
-                        </StackPanel>
-                    </Border>
-
-                </StackPanel>
-
-            </Grid>
-            </ScrollViewer>
-            </Grid>
-
-            <Grid x:Name="SociosTab" Grid.Row="1" Visibility="Collapsed" Margin="32,0,32,32">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
-                </Grid.RowDefinitions>
-
-                <Grid Grid.Row="0" ColumnSpacing="16" Margin="0,0,0,16">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-
-                    <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}">
-                        <StackPanel Orientation="Horizontal" Spacing="14">
-                            <Border Width="42" Height="42" CornerRadius="10" Background="{StaticResource BgInputBrush}">
-                                <TextBlock Text="👥" Foreground="{StaticResource BrandOrangeBrush}" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                            </Border>
-                            <StackPanel>
-                                <TextBlock Text="TOTAL DE SOCIOS" Style="{StaticResource FieldLabelStyle}" />
-                                <TextBlock x:Name="TxtKpiTotalSocios" Text="0" FontSize="26" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" />
-                            </StackPanel>
-                        </StackPanel>
-                    </Border>
-                    <Border Grid.Column="1" Style="{StaticResource CardBorderStyle}">
-                        <StackPanel Orientation="Horizontal" Spacing="14">
-                            <Border Width="42" Height="42" CornerRadius="10" Background="{StaticResource BgInputBrush}">
-                                <TextBlock Text="✅" Foreground="{StaticResource AccentGreenBrush}" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                            </Border>
-                            <StackPanel>
-                                <TextBlock Text="CUOTA AL DÍA" Style="{StaticResource FieldLabelStyle}" />
-                                <TextBlock x:Name="TxtKpiAlDia" Text="0" FontSize="26" FontWeight="Bold" Foreground="{StaticResource AccentGreenBrush}" />
-                            </StackPanel>
-                        </StackPanel>
-                    </Border>
-                    <Border Grid.Column="2" Style="{StaticResource CardBorderStyle}">
-                        <StackPanel Orientation="Horizontal" Spacing="14">
-                            <Border Width="42" Height="42" CornerRadius="10" Background="{StaticResource BgInputBrush}">
-                                <TextBlock Text="❌" Foreground="{StaticResource AccentRedBrush}" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                            </Border>
-                            <StackPanel>
-                                <TextBlock Text="VENCIDOS" Style="{StaticResource FieldLabelStyle}" />
-                                <TextBlock x:Name="TxtKpiVencidos" Text="0" FontSize="26" FontWeight="Bold" Foreground="{StaticResource AccentRedBrush}" />
-                            </StackPanel>
-                        </StackPanel>
-                    </Border>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                    <TextBlock x:Name="TxtCatalogoVacio" Grid.Row="2" Style="{StaticResource MutedTextStyle}" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" Visibility="Collapsed" />
                 </Grid>
+            </Border>
 
-                <Grid Grid.Row="1" Margin="0,0,0,12">
+            <ScrollViewer Grid.Column="1" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled">
+                <Grid Padding="32,24,32,32">
                     <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" MaxWidth="640" />
                         <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-
-                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
-                        <RadioButton x:Name="FiltroSociosTodos" GroupName="FiltroSocios" Style="{StaticResource TabButtonStyle}" IsChecked="True" Checked="FiltroSocios_Checked">
-                            <TextBlock Text="TODOS" />
-                        </RadioButton>
-                        <RadioButton x:Name="FiltroSociosActivos" GroupName="FiltroSocios" Style="{StaticResource TabButtonStyle}" Checked="FiltroSocios_Checked">
-                            <TextBlock Text="ACTIVOS" />
-                        </RadioButton>
-                        <RadioButton x:Name="FiltroSociosNoActivos" GroupName="FiltroSocios" Style="{StaticResource TabButtonStyle}" Checked="FiltroSocios_Checked">
-                            <TextBlock Text="NO ACTIVOS" />
-                        </RadioButton>
+                <StackPanel Spacing="16">
+                    <StackPanel>
+                        <TextBlock x:Name="TxtCatalogoTitulo" Text="Nuevo plan" Style="{StaticResource PageTitleStyle}" />
+                        <TextBlock x:Name="TxtCatalogoAyuda" Style="{StaticResource MutedTextStyle}" />
                     </StackPanel>
 
-                    <Button x:Name="BtnExportarSocios" Grid.Column="1" Style="{StaticResource SecondaryActionButtonStyle}" HorizontalAlignment="Right">
-                        <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
-                            <TextBlock Text="📤" FontSize="14" />
-                            <TextBlock Text="EXPORTAR A CSV" />
-                        </StackPanel>
-                    </Button>
-                </Grid>
-
-                <Border Grid.Row="2" Background="{StaticResource BgPanelBrush}" BorderBrush="{StaticResource BorderColorBrush}" BorderThickness="1" CornerRadius="12">
-                    <ScrollViewer HorizontalScrollBarVisibility="Auto" HorizontalScrollMode="Enabled" VerticalScrollBarVisibility="Auto" VerticalScrollMode="Enabled">
-                        <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="*" />
-                            </Grid.RowDefinitions>
-
-                            <StackPanel Grid.Row="0" Orientation="Horizontal">
-                                <Border Style="{StaticResource TableHeaderCellStyle}" Width="300">
-                                    <TextBlock Text="SOCIO" Style="{StaticResource TableHeaderTextStyle}" />
-                                </Border>
-                                <Border Style="{StaticResource TableHeaderCellStyle}" Width="130">
-                                    <TextBlock Text="DNI" Style="{StaticResource TableHeaderTextStyle}" />
-                                </Border>
-                                <Border Style="{StaticResource TableHeaderCellStyle}" Width="170">
-                                    <TextBlock Text="PLAN" Style="{StaticResource TableHeaderTextStyle}" />
-                                </Border>
-                                <Border Style="{StaticResource TableHeaderCellStyle}" Width="120">
-                                    <TextBlock Text="ESTADO" Style="{StaticResource TableHeaderTextStyle}" />
-                                </Border>
-                                <Border Style="{StaticResource TableHeaderCellStyle}" Width="150">
-                                    <TextBlock Text="VENCIMIENTO" Style="{StaticResource TableHeaderTextStyle}" />
-                                </Border>
-                                <Border Style="{StaticResource TableHeaderCellStyle}" Width="120">
-                                    <TextBlock Text="TAG" Style="{StaticResource TableHeaderTextStyle}" />
-                                </Border>
-                                <Border Style="{StaticResource TableHeaderCellStyle}" Width="60" BorderThickness="0,0,0,1" />
+                    <Border Style="{StaticResource CardBorderStyle}">
+                        <StackPanel Spacing="14">
+                            <StackPanel>
+                                <TextBlock Text="Nombre" Style="{StaticResource FieldLabelStyle}" />
+                                <TextBox x:Name="TxtCatalogoNombre" />
                             </StackPanel>
-
-                            <!-- Acá van a ir las filas de socios -->
-                            <StackPanel x:Name="SociosRows" Grid.Row="1" />
-                        </Grid>
-                    </ScrollViewer>
-                </Border>
-            </Grid>
-
-            <Grid x:Name="HistorialTab" Grid.Row="1" Visibility="Collapsed" Margin="32,0,32,32">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
-                </Grid.RowDefinitions>
-
-                <Border Grid.Row="0" Style="{StaticResource CardBorderStyle}" Width="440" HorizontalAlignment="Left" Margin="0,0,0,16">
-                    <StackPanel Spacing="12">
-                        <TextBlock Text="BUSCAR SOCIO" Style="{StaticResource FieldLabelStyle}" />
-                        <AutoSuggestBox x:Name="AutoHistorial" PlaceholderText="DNI o nombre..." QueryIcon="Find" />
-                        <TextBlock x:Name="TxtHistorialSocio" Style="{StaticResource FieldLabelStyle}" Foreground="{StaticResource BrandOrangeBrush}" TextWrapping="Wrap" />
-                    </StackPanel>
-                </Border>
-
-                <Border Grid.Row="1" Background="{StaticResource BgPanelBrush}" BorderBrush="{StaticResource BorderColorBrush}" BorderThickness="1" CornerRadius="12">
-                    <ScrollViewer HorizontalScrollBarVisibility="Auto" HorizontalScrollMode="Enabled" VerticalScrollBarVisibility="Auto" VerticalScrollMode="Enabled">
-                        <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="*" />
-                            </Grid.RowDefinitions>
-
-                            <StackPanel Grid.Row="0" Orientation="Horizontal">
-                                <Border Style="{StaticResource TableHeaderCellStyle}" Width="230">
-                                    <TextBlock Text="FECHA DE PAGO" Style="{StaticResource TableHeaderTextStyle}" />
-                                </Border>
-                                <Border Style="{StaticResource TableHeaderCellStyle}" Width="250">
-                                    <TextBlock Text="PLAN / ARANCEL" Style="{StaticResource TableHeaderTextStyle}" />
-                                </Border>
-                                <Border Style="{StaticResource TableHeaderCellStyle}" Width="170">
-                                    <TextBlock Text="MONTO" Style="{StaticResource TableHeaderTextStyle}" />
-                                </Border>
-                                <Border Style="{StaticResource TableHeaderCellStyle}" Width="200">
-                                    <TextBlock Text="NUEVO VENCIMIENTO" Style="{StaticResource TableHeaderTextStyle}" />
-                                </Border>
-                                <Border Style="{StaticResource TableHeaderCellStyle}" Width="150" BorderThickness="0,0,0,1">
-                                    <TextBlock Text="TRANSFERENCIA" Style="{StaticResource TableHeaderTextStyle}" />
-                                </Border>
+                            <StackPanel>
+                                <TextBlock Text="Precio" Style="{StaticResource FieldLabelStyle}" />
+                                <TextBox x:Name="TxtCatalogoPrecio" PlaceholderText="Solo números" BeforeTextChanging="TxtSoloNumeros_BeforeTextChanging" />
                             </StackPanel>
-
-                            <StackPanel x:Name="HistorialRows" Grid.Row="1" />
-                        </Grid>
-                    </ScrollViewer>
-                </Border>
-            </Grid>
-
-            <Grid x:Name="GananciasTab" Grid.Row="1" Visibility="Collapsed" Margin="32,0,32,32">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
-                </Grid.RowDefinitions>
-
-                <Grid Grid.Row="0" ColumnSpacing="16" Margin="0,0,0,16">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-
-                    <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}">
-                        <StackPanel Spacing="8">
-                            <TextBlock Text="HOY" Style="{StaticResource FieldLabelStyle}" />
-                            <TextBlock x:Name="TxtGananciaHoy" Text="$0" FontSize="30" FontWeight="Bold" Foreground="{StaticResource AccentGreenBrush}" />
+                            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                                <Button x:Name="BtnEliminarCatalogo" Style="{StaticResource DangerActionButtonStyle}" HorizontalAlignment="Left" Padding="20,11" Content="Eliminar" Click="BtnEliminarCatalogo_Click" />
+                                <Button x:Name="BtnGuardarCatalogo" Style="{StaticResource PrimaryActionButtonStyle}" HorizontalAlignment="Left" MinWidth="140" Content="Guardar" Click="BtnGuardarCatalogo_Click" />
+                            </StackPanel>
                         </StackPanel>
                     </Border>
-                    <Border Grid.Column="1" Style="{StaticResource CardBorderStyle}">
-                        <StackPanel Spacing="8">
-                            <TextBlock Text="ESTE MES" Style="{StaticResource FieldLabelStyle}" />
-                            <TextBlock x:Name="TxtGananciaMes" Text="$0" FontSize="30" FontWeight="Bold" Foreground="{StaticResource AccentGreenBrush}" />
-                        </StackPanel>
-                    </Border>
-                    <Border Grid.Column="2" Style="{StaticResource CardBorderStyle}">
-                        <StackPanel Spacing="8">
-                            <TextBlock Text="ESTE AÑO" Style="{StaticResource FieldLabelStyle}" />
-                            <TextBlock x:Name="TxtGananciaAnio" Text="$0" FontSize="30" FontWeight="Bold" Foreground="{StaticResource AccentGreenBrush}" />
-                        </StackPanel>
-                    </Border>
-                </Grid>
 
-                <Border Grid.Row="1" Style="{StaticResource CardBorderStyle}" Margin="0,0,0,16">
-                    <StackPanel Orientation="Horizontal" Spacing="16" VerticalAlignment="Bottom">
-                        <StackPanel Width="250">
-                            <TextBlock Text="VER PAGOS DE UN DÍA" Style="{StaticResource FieldLabelStyle}" />
-                            <CalendarDatePicker x:Name="DpFiltroGanancias" PlaceholderText="Elegir día..." DateFormat="{}{day.integer(2)}/{month.integer(2)}/{year.full}" />
-                        </StackPanel>
-                        <TextBlock x:Name="TxtFiltroGananciasTotal" Text="" Style="{StaticResource FieldLabelStyle}" Foreground="{StaticResource AccentGreenBrush}" VerticalAlignment="Bottom" Margin="0,0,0,8" />
-                        <Button x:Name="BtnQuitarFiltroGanancias" Style="{StaticResource SecondaryActionButtonStyle}" VerticalAlignment="Bottom">
-                            <TextBlock Text="VER TODO EL AÑO" />
-                        </Button>
-                    </StackPanel>
-                </Border>
-
-                <Border Grid.Row="2" Background="{StaticResource BgPanelBrush}" BorderBrush="{StaticResource BorderColorBrush}" BorderThickness="1" CornerRadius="12">
-                    <ScrollViewer HorizontalScrollBarVisibility="Auto" HorizontalScrollMode="Enabled" VerticalScrollBarVisibility="Auto" VerticalScrollMode="Enabled">
-                        <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="*" />
-                            </Grid.RowDefinitions>
-
-                            <StackPanel Grid.Row="0" Orientation="Horizontal">
-                                <Border Style="{StaticResource TableHeaderCellStyle}" Width="230">
-                                    <TextBlock Text="FECHA DE PAGO" Style="{StaticResource TableHeaderTextStyle}" />
-                                </Border>
-                                <Border Style="{StaticResource TableHeaderCellStyle}" Width="210">
-                                    <TextBlock Text="SOCIO" Style="{StaticResource TableHeaderTextStyle}" />
-                                </Border>
-                                <Border Style="{StaticResource TableHeaderCellStyle}" Width="250">
-                                    <TextBlock Text="PLAN / ARANCEL" Style="{StaticResource TableHeaderTextStyle}" />
-                                </Border>
-                                <Border Style="{StaticResource TableHeaderCellStyle}" Width="170">
-                                    <TextBlock Text="MONTO" Style="{StaticResource TableHeaderTextStyle}" />
-                                </Border>
-                                <Border Style="{StaticResource TableHeaderCellStyle}" Width="150" BorderThickness="0,0,0,1">
-                                    <TextBlock Text="TRANSFERENCIA" Style="{StaticResource TableHeaderTextStyle}" />
-                                </Border>
+                    <Border x:Name="PanelVenta" Style="{StaticResource CardBorderStyle}" Visibility="Collapsed">
+                        <StackPanel Spacing="14">
+                            <StackPanel>
+                                <TextBlock Text="Vender" Style="{StaticResource SectionHeaderStyle}" />
+                                <TextBlock Text="La venta queda registrada en la caja del día." Style="{StaticResource MutedTextStyle}" />
                             </StackPanel>
-
-                            <StackPanel x:Name="GananciasRows" Grid.Row="1" />
-                        </Grid>
-                    </ScrollViewer>
-                </Border>
-            </Grid>
-
-            <Grid x:Name="ProductosTab" Grid.Row="1" Visibility="Collapsed" Margin="32,0,32,32">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
-                </Grid.RowDefinitions>
-
-                <Border Grid.Row="0" Style="{StaticResource CardBorderStyle}" Width="440" HorizontalAlignment="Left" Margin="0,0,0,16">
-                    <StackPanel Spacing="12">
-                        <TextBlock Text="CREAR PRODUCTO" Style="{StaticResource SectionHeaderStyle}" FontSize="18" />
-                        <Border BorderBrush="{StaticResource BorderColorBrush}" BorderThickness="0,0,0,1" Margin="0,-6,0,-3" />
-                        <Grid ColumnSpacing="8">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="2*" />
-                                <ColumnDefinition Width="1*" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0">
-                                <TextBlock Text="PRODUCTO" Style="{StaticResource FieldLabelStyle}" />
-                                <TextBox x:Name="TxtNuevoProductoNombre" PlaceholderText="Nombre del producto" TextChanged="TxtMayusculas_TextChanged" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="1">
-                                <TextBlock Text="PRECIO" Style="{StaticResource FieldLabelStyle}" />
-                                <TextBox x:Name="TxtNuevoProductoPrecio" PlaceholderText="Precio" BeforeTextChanging="TxtSoloNumeros_BeforeTextChanging" />
-                            </StackPanel>
-                        </Grid>
-                        <Button x:Name="BtnCrearProducto" Style="{StaticResource AddActionButtonStyle}">
-                            <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
-                                <TextBlock Text="➕ CREAR PRODUCTO" />
-                            </StackPanel>
-                        </Button>
-                    </StackPanel>
-                </Border>
-
-                <Border Grid.Row="1" Background="{StaticResource BgPanelBrush}" BorderBrush="{StaticResource BorderColorBrush}" BorderThickness="1" CornerRadius="12">
-                    <ScrollViewer HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled" VerticalScrollBarVisibility="Auto" VerticalScrollMode="Enabled">
-                        <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="*" />
-                            </Grid.RowDefinitions>
-
-                            <Grid Grid.Row="0">
+                            <Grid ColumnSpacing="8">
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="2*" />
-                                    <ColumnDefinition Width="1*" />
-                                    <ColumnDefinition Width="1*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
-                                <Border Grid.Column="0" Style="{StaticResource TableHeaderCellStyle}">
-                                    <TextBlock Text="PRODUCTO" Style="{StaticResource TableHeaderTextStyle}" />
-                                </Border>
-                                <Border Grid.Column="1" Style="{StaticResource TableHeaderCellStyle}">
-                                    <TextBlock Text="PRECIO" Style="{StaticResource TableHeaderTextStyle}" />
-                                </Border>
-                                <Border Grid.Column="2" Style="{StaticResource TableHeaderCellStyle}" BorderThickness="0,0,0,1">
-                                    <TextBlock Text="ACCIONES" Style="{StaticResource TableHeaderTextStyle}" />
-                                </Border>
+                                <Button x:Name="BtnVenderEfectivo" Grid.Column="0" Style="{StaticResource AddActionButtonStyle}" Padding="12,11" Content="Vender en efectivo" Click="BtnVenderEfectivo_Click" />
+                                <Button x:Name="BtnVenderTransferencia" Grid.Column="1" Style="{StaticResource AddActionButtonStyle}" Padding="12,11" Content="Vender por transferencia" Click="BtnVenderTransferencia_Click" />
                             </Grid>
-
-                            <StackPanel x:Name="ProductosRows" Grid.Row="1" />
-                        </Grid>
-                    </ScrollViewer>
-                </Border>
-            </Grid>
-
-            <!-- Consola de registro: eventos y errores en vivo -->
-            <Grid x:Name="RegistroTab" Grid.Row="1" Visibility="Collapsed" Margin="32,0,32,32">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
-                </Grid.RowDefinitions>
-
-                <Grid Grid.Row="0" Margin="0,0,0,12" ColumnSpacing="8">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-
-                    <TextBlock x:Name="TxtRegistroRuta" Grid.Column="0" Style="{StaticResource FieldLabelStyle}" VerticalAlignment="Center" Margin="0" TextWrapping="Wrap" />
-                    <CheckBox x:Name="ChkRegistroSoloErrores" Grid.Column="1" Content="Solo errores y avisos" VerticalAlignment="Center" Checked="ChkRegistroSoloErrores_Changed" Unchecked="ChkRegistroSoloErrores_Changed" />
-                    <Button x:Name="BtnRegistroActualizar" Grid.Column="2" Style="{StaticResource SecondaryActionButtonStyle}" Click="BtnRegistroActualizar_Click">
-                        <TextBlock Text="🔄 ACTUALIZAR" />
-                    </Button>
-                    <Button x:Name="BtnRegistroCopiar" Grid.Column="3" Style="{StaticResource SecondaryActionButtonStyle}" Click="BtnRegistroCopiar_Click">
-                        <TextBlock Text="📋 COPIAR" />
-                    </Button>
-                    <Button x:Name="BtnRegistroAbrirCarpeta" Grid.Column="4" Style="{StaticResource SecondaryActionButtonStyle}" Click="BtnRegistroAbrirCarpeta_Click">
-                        <TextBlock Text="📂 ABRIR CARPETA" />
-                    </Button>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
                 </Grid>
+            </ScrollViewer>
+        </Grid>
 
-                <Border Grid.Row="1" Background="#0B0B0D" BorderBrush="{StaticResource BorderColorBrush}" BorderThickness="1" CornerRadius="12" Padding="4">
-                    <ScrollViewer x:Name="ScrollRegistro" HorizontalScrollBarVisibility="Auto" HorizontalScrollMode="Enabled" VerticalScrollBarVisibility="Auto" Padding="10,8">
+        <!-- ================================================================
+             SISTEMA
+             ================================================================ -->
+        <Grid x:Name="PaginaSistema" Grid.Row="1" Visibility="Collapsed" Padding="32,24,32,32" ColumnSpacing="24" RowSpacing="16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="420" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <StackPanel Grid.Row="0" Grid.ColumnSpan="2">
+                <TextBlock Text="Sistema" Style="{StaticResource PageTitleStyle}" />
+                <TextBlock Text="Configuración del gimnasio, teclado de acceso, datos y registro de eventos" Style="{StaticResource MutedTextStyle}" />
+            </StackPanel>
+
+            <ScrollViewer Grid.Row="1" Grid.Column="0" Margin="0,0,-12,0" Padding="0,0,12,0" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Spacing="16">
+                    <Border Style="{StaticResource CardBorderStyle}">
+                        <StackPanel Spacing="12">
+                            <TextBlock Text="Gimnasio" Style="{StaticResource SectionHeaderStyle}" />
+                            <StackPanel>
+                                <TextBlock Text="Nombre del gimnasio" Style="{StaticResource FieldLabelStyle}" />
+                                <TextBox x:Name="TxtConfigNombre" />
+                            </StackPanel>
+                            <Button x:Name="BtnGuardarNombre" Style="{StaticResource SecondaryActionButtonStyle}" Content="Guardar nombre" Click="BtnGuardarNombre_Click" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource CardBorderStyle}">
+                        <StackPanel Spacing="12">
+                            <TextBlock Text="Teclado de acceso (ESP32)" Style="{StaticResource SectionHeaderStyle}" />
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Ellipse x:Name="DotTeclado2" Width="8" Height="8" Fill="{StaticResource AccentRedBrush}" VerticalAlignment="Center" />
+                                <TextBlock x:Name="TxtTeclado2" Text="Teclado desconectado" Style="{StaticResource MutedTextStyle}" />
+                            </StackPanel>
+                            <TextBlock Text="Cargá estos datos en el programa del ESP32 (arduino/AccesoESP32). La PC tiene que tener IP fija en la red del gimnasio." Style="{StaticResource MutedTextStyle}" />
+                            <StackPanel>
+                                <TextBlock Text="Dirección de esta PC" Style="{StaticResource FieldLabelStyle}" />
+                                <TextBlock x:Name="TxtDireccionPc" Style="{StaticResource ValueTextStyle}" FontFamily="Consolas" />
+                            </StackPanel>
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="110" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="Puerto" Style="{StaticResource FieldLabelStyle}" />
+                                    <TextBox x:Name="TxtPuertoTeclado" MaxLength="5" BeforeTextChanging="TxtSoloNumeros_BeforeTextChanging" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Text="Clave del teclado" Style="{StaticResource FieldLabelStyle}" />
+                                    <TextBox x:Name="TxtClaveTeclado" IsReadOnly="True" FontFamily="Consolas" />
+                                </StackPanel>
+                                <Button x:Name="BtnNuevaClave" Grid.Column="2" Style="{StaticResource SecondaryActionButtonStyle}" VerticalAlignment="Bottom" Padding="12,10" Content="Nueva clave" Click="BtnNuevaClave_Click" />
+                            </Grid>
+                            <Button x:Name="BtnAplicarTeclado" Style="{StaticResource PrimaryActionButtonStyle}" Content="Guardar y reiniciar conexión" Click="BtnAplicarTeclado_Click" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource CardBorderStyle}">
+                        <StackPanel Spacing="12">
+                            <TextBlock Text="Probar un ingreso" Style="{StaticResource SectionHeaderStyle}" />
+                            <TextBlock Text="Simula que alguien tipea su DNI en el teclado: valida la cuota, registra el acceso y lo muestra en la pantalla de acceso (no abre la puerta)." Style="{StaticResource MutedTextStyle}" />
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="TxtProbarDni" PlaceholderText="DNI" MaxLength="10" BeforeTextChanging="TxtSoloNumeros_BeforeTextChanging" />
+                                <Button x:Name="BtnProbarIngreso" Grid.Column="1" Style="{StaticResource SecondaryActionButtonStyle}" VerticalAlignment="Stretch" Content="Simular ingreso" Click="BtnProbarIngreso_Click" />
+                            </Grid>
+                            <Button x:Name="BtnAbrirPantallaAcceso" Style="{StaticResource SecondaryActionButtonStyle}" Content="Abrir pantalla de acceso" Click="BtnPantallaAcceso_Click" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource CardBorderStyle}">
+                        <StackPanel Spacing="12">
+                            <TextBlock Text="Datos" Style="{StaticResource SectionHeaderStyle}" />
+                            <StackPanel>
+                                <TextBlock Text="Base de datos" Style="{StaticResource FieldLabelStyle}" />
+                                <TextBlock x:Name="TxtRutaDatos" Style="{StaticResource MutedTextStyle}" IsTextSelectionEnabled="True" />
+                            </StackPanel>
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Button x:Name="BtnCopiaSeguridad" Grid.Column="0" Style="{StaticResource SecondaryActionButtonStyle}" Content="Hacer copia de seguridad" Click="BtnCopiaSeguridad_Click" />
+                                <Button x:Name="BtnAbrirCarpetaDatos" Grid.Column="1" Style="{StaticResource SecondaryActionButtonStyle}" Content="Abrir carpeta de datos" Click="BtnAbrirCarpetaDatos_Click" />
+                            </Grid>
+                            <Button x:Name="BtnDatosDemo" Style="{StaticResource SecondaryActionButtonStyle}" Content="Cargar datos de ejemplo" Click="BtnDatosDemo_Click"
+                                    ToolTipService.ToolTip="Agrega socios ficticios con pagos y accesos, y planes y productos si no hay" />
+                            <Border BorderBrush="{StaticResource BorderColorBrush}" BorderThickness="0,1,0,0" Margin="0,4,0,0" />
+                            <StackPanel>
+                                <TextBlock Text="Sincronización con la nube" Style="{StaticResource FieldLabelStyle}" />
+                                <TextBlock x:Name="TxtSyncEstado" Style="{StaticResource MutedTextStyle}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- Registro de eventos -->
+            <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource CardBorderStyle}" Padding="0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Grid Padding="20,14" ColumnSpacing="8" BorderBrush="{StaticResource BorderColorBrush}" BorderThickness="0,0,0,1">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                            <TextBlock Text="Registro de eventos" Style="{StaticResource SectionHeaderStyle}" />
+                            <TextBlock x:Name="TxtRegistroRuta" Style="{StaticResource MutedTextStyle}" FontSize="12" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                        </StackPanel>
+                        <CheckBox x:Name="ChkRegistroSoloErrores" Grid.Column="1" Content="Solo errores y avisos" VerticalAlignment="Center" Checked="ChkRegistroSoloErrores_Changed" Unchecked="ChkRegistroSoloErrores_Changed" />
+                        <Button Grid.Column="2" Style="{StaticResource SecondaryActionButtonStyle}" HorizontalAlignment="Left" Content="Actualizar" Click="BtnRegistroActualizar_Click" />
+                        <Button Grid.Column="3" Style="{StaticResource SecondaryActionButtonStyle}" HorizontalAlignment="Left" Content="Copiar" Click="BtnRegistroCopiar_Click" />
+                        <Button Grid.Column="4" Style="{StaticResource SecondaryActionButtonStyle}" HorizontalAlignment="Left" Content="Abrir carpeta" Click="BtnRegistroAbrirCarpeta_Click" />
+                    </Grid>
+                    <ScrollViewer x:Name="ScrollRegistro" Grid.Row="1" HorizontalScrollBarVisibility="Auto" HorizontalScrollMode="Enabled" VerticalScrollBarVisibility="Auto" Padding="20,12">
                         <TextBlock x:Name="TxtRegistro"
                                    IsTextSelectionEnabled="True"
                                    TextWrapping="NoWrap"
                                    FontFamily="Consolas"
-                                   FontSize="13"
-                                   Foreground="#C8F7C5" />
+                                   FontSize="12"
+                                   Foreground="{StaticResource TextPrimaryBrush}" />
                     </ScrollViewer>
-                </Border>
-            </Grid>
+                </Grid>
+            </Border>
+        </Grid>
 
-            </Grid>
+        <!-- Avisos rápidos (accesos, pagos registrados, etc.) -->
+        <InfoBar x:Name="BarraAviso" Grid.Row="1" IsOpen="False" IsClosable="True"
+                 HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="24" MaxWidth="440" MinWidth="320" />
     </Grid>
 </Window>
