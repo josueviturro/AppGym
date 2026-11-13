@@ -11,21 +11,22 @@
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
             </ResourceDictionary.MergedDictionaries>
 
-            <!-- ===== Paleta ===== -->
-            <Color x:Key="AccentColor">#3B82F6</Color>
+            <!-- ===== Paleta: negro y dorado, como el ícono del león ===== -->
+            <Color x:Key="AccentColor">#F2C200</Color>
             <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource AccentColor}" />
-            <SolidColorBrush x:Key="AccentSoftBrush" Color="#1F3B82F6" />
-            <SolidColorBrush x:Key="PrimaryBrush" Color="#2563EB" />
+            <SolidColorBrush x:Key="AccentSoftBrush" Color="#24F2C200" />
+            <SolidColorBrush x:Key="PrimaryBrush" Color="#F2C200" />
+            <SolidColorBrush x:Key="OnPrimaryBrush" Color="#0A0A0A" />
 
-            <SolidColorBrush x:Key="BgAppBrush" Color="#0F1115" />
-            <SolidColorBrush x:Key="BgPanelBrush" Color="#171A21" />
-            <SolidColorBrush x:Key="BgInputBrush" Color="#1E222B" />
-            <SolidColorBrush x:Key="BgButtonBrush" Color="#222733" />
-            <SolidColorBrush x:Key="BorderColorBrush" Color="#2A2F3A" />
-            <SolidColorBrush x:Key="BorderStrongBrush" Color="#363C4A" />
+            <SolidColorBrush x:Key="BgAppBrush" Color="#0A0A0A" />
+            <SolidColorBrush x:Key="BgPanelBrush" Color="#141414" />
+            <SolidColorBrush x:Key="BgInputBrush" Color="#1B1B1B" />
+            <SolidColorBrush x:Key="BgButtonBrush" Color="#222222" />
+            <SolidColorBrush x:Key="BorderColorBrush" Color="#2A2A2A" />
+            <SolidColorBrush x:Key="BorderStrongBrush" Color="#3A3A3A" />
 
-            <SolidColorBrush x:Key="TextPrimaryBrush" Color="#E6E8EC" />
-            <SolidColorBrush x:Key="TextMutedBrush" Color="#9098A6" />
+            <SolidColorBrush x:Key="TextPrimaryBrush" Color="#EDEBE6" />
+            <SolidColorBrush x:Key="TextMutedBrush" Color="#9C988F" />
 
             <SolidColorBrush x:Key="AccentGreenBrush" Color="#22C55E" />
             <SolidColorBrush x:Key="AccentBlueBrush" Color="#3B82F6" />
@@ -35,21 +36,21 @@
             <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="{StaticResource AccentColor}" />
 
             <!-- Acento del sistema: los controles estándar (checkbox, combos, calendario,
-                 selección de listas) usan el mismo azul en cualquier PC, sin importar
+                 selección de listas) usan el mismo dorado en cualquier PC, sin importar
                  el color que tenga configurado Windows. -->
-            <Color x:Key="SystemAccentColor">#3B82F6</Color>
-            <Color x:Key="SystemAccentColorLight1">#60A5FA</Color>
-            <Color x:Key="SystemAccentColorLight2">#60A5FA</Color>
-            <Color x:Key="SystemAccentColorLight3">#93C5FD</Color>
-            <Color x:Key="SystemAccentColorDark1">#2563EB</Color>
-            <Color x:Key="SystemAccentColorDark2">#1D4ED8</Color>
-            <Color x:Key="SystemAccentColorDark3">#1E40AF</Color>
+            <Color x:Key="SystemAccentColor">#F2C200</Color>
+            <Color x:Key="SystemAccentColorLight1">#FFD02E</Color>
+            <Color x:Key="SystemAccentColorLight2">#FFD84D</Color>
+            <Color x:Key="SystemAccentColorLight3">#FFE485</Color>
+            <Color x:Key="SystemAccentColorDark1">#D9AA00</Color>
+            <Color x:Key="SystemAccentColorDark2">#B38C00</Color>
+            <Color x:Key="SystemAccentColorDark3">#8C6D00</Color>
 
             <!-- Selección y hover de las listas -->
-            <SolidColorBrush x:Key="ListViewItemBackgroundPointerOver" Color="#1E222B" />
-            <SolidColorBrush x:Key="ListViewItemBackgroundSelected" Color="#263B82F6" />
-            <SolidColorBrush x:Key="ListViewItemBackgroundSelectedPointerOver" Color="#333B82F6" />
-            <SolidColorBrush x:Key="ListViewItemBackgroundSelectedPressed" Color="#403B82F6" />
+            <SolidColorBrush x:Key="ListViewItemBackgroundPointerOver" Color="#1E1E1E" />
+            <SolidColorBrush x:Key="ListViewItemBackgroundSelected" Color="#24F2C200" />
+            <SolidColorBrush x:Key="ListViewItemBackgroundSelectedPointerOver" Color="#30F2C200" />
+            <SolidColorBrush x:Key="ListViewItemBackgroundSelectedPressed" Color="#3CF2C200" />
 
             <!-- ===== Tarjetas y textos ===== -->
             <Style x:Key="CardBorderStyle" TargetType="Border">
@@ -136,6 +137,8 @@
             </Style>
 
             <!-- ===== Botones ===== -->
+            <!-- Plantilla propia: al pasar el mouse el botón se aclara un poco (sirve
+                 para cualquier color), al apretarlo un poco más, y deshabilitado se atenúa. -->
             <Style x:Key="BaseActionButtonStyle" TargetType="Button">
                 <Setter Property="Background" Value="{StaticResource BgButtonBrush}" />
                 <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
@@ -147,22 +150,72 @@
                 <Setter Property="Padding" Value="12,9" />
                 <Setter Property="HorizontalAlignment" Value="Stretch" />
                 <Setter Property="HorizontalContentAlignment" Value="Center" />
+                <Setter Property="VerticalContentAlignment" Value="Center" />
+                <Setter Property="UseSystemFocusVisuals" Value="True" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Grid x:Name="RootGrid">
+                                <ContentPresenter x:Name="ContentPresenter"
+                                                  Background="{TemplateBinding Background}"
+                                                  BorderBrush="{TemplateBinding BorderBrush}"
+                                                  BorderThickness="{TemplateBinding BorderThickness}"
+                                                  CornerRadius="{TemplateBinding CornerRadius}"
+                                                  Content="{TemplateBinding Content}"
+                                                  ContentTemplate="{TemplateBinding ContentTemplate}"
+                                                  ContentTransitions="{TemplateBinding ContentTransitions}"
+                                                  Padding="{TemplateBinding Padding}"
+                                                  Foreground="{TemplateBinding Foreground}"
+                                                  FontSize="{TemplateBinding FontSize}"
+                                                  FontWeight="{TemplateBinding FontWeight}"
+                                                  HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                  VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                                                  AutomationProperties.AccessibilityView="Raw" />
+                                <Border x:Name="Brillo" Background="White" Opacity="0" IsHitTestVisible="False"
+                                        CornerRadius="{TemplateBinding CornerRadius}" />
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroup x:Name="CommonStates">
+                                        <VisualState x:Name="Normal" />
+                                        <VisualState x:Name="PointerOver">
+                                            <VisualState.Setters>
+                                                <Setter Target="Brillo.Opacity" Value="0.08" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Pressed">
+                                            <VisualState.Setters>
+                                                <Setter Target="Brillo.Opacity" Value="0.16" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Disabled">
+                                            <VisualState.Setters>
+                                                <Setter Target="RootGrid.Opacity" Value="0.4" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                    </VisualStateGroup>
+                                </VisualStateManager.VisualStateGroups>
+                            </Grid>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
             </Style>
 
+            <!-- Acción principal: dorado con texto negro -->
             <Style x:Key="PrimaryActionButtonStyle" TargetType="Button" BasedOn="{StaticResource BaseActionButtonStyle}">
                 <Setter Property="Background" Value="{StaticResource PrimaryBrush}" />
-                <Setter Property="Foreground" Value="White" />
+                <Setter Property="Foreground" Value="{StaticResource OnPrimaryBrush}" />
                 <Setter Property="BorderThickness" Value="0" />
                 <Setter Property="FontSize" Value="13" />
+                <Setter Property="FontWeight" Value="Bold" />
                 <Setter Property="Padding" Value="12,11" />
             </Style>
 
             <Style x:Key="SecondaryActionButtonStyle" TargetType="Button" BasedOn="{StaticResource BaseActionButtonStyle}" />
 
+            <!-- Vender / agregar: contorno dorado -->
             <Style x:Key="AddActionButtonStyle" TargetType="Button" BasedOn="{StaticResource BaseActionButtonStyle}">
-                <Setter Property="Background" Value="#15803D" />
-                <Setter Property="Foreground" Value="White" />
-                <Setter Property="BorderBrush" Value="#15803D" />
+                <Setter Property="Background" Value="{StaticResource AccentSoftBrush}" />
+                <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+                <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
             </Style>
 
             <Style x:Key="DangerActionButtonStyle" TargetType="Button" BasedOn="{StaticResource BaseActionButtonStyle}">
@@ -216,7 +269,7 @@
                                             <VisualState.Setters>
                                                 <Setter Target="RootBorder.Background" Value="{StaticResource PrimaryBrush}" />
                                                 <Setter Target="RootBorder.BorderBrush" Value="{StaticResource PrimaryBrush}" />
-                                                <Setter Target="ContentPresenter.Foreground" Value="White" />
+                                                <Setter Target="ContentPresenter.Foreground" Value="{StaticResource OnPrimaryBrush}" />
                                             </VisualState.Setters>
                                         </VisualState>
                                         <VisualState x:Name="Indeterminate" />

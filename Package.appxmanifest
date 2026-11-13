@@ -16,7 +16,7 @@
   <mp:PhoneIdentity PhoneProductId="7d932547-ee89-4ad3-820d-53ac86c51afd" PhonePublisherId="00000000-0000-0000-0000-000000000000"/>
 
   <Properties>
-    <DisplayName>AppGym</DisplayName>
+    <DisplayName>LyonFit</DisplayName>
     <PublisherDisplayName>vitur</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
@@ -35,8 +35,8 @@
       Executable="$targetnametoken$.exe"
       EntryPoint="$targetentrypoint$">
       <uap:VisualElements
-        DisplayName="AppGym"
-        Description="AppGym"
+        DisplayName="LyonFit"
+        Description="LyonFit - gestión de gimnasios"
         BackgroundColor="transparent"
         Square150x150Logo="Assets\Square150x150Logo.png"
         Square44x44Logo="Assets\Square44x44Logo.png">

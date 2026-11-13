@@ -6,7 +6,7 @@ using System.Text.Json;
 namespace AppGym
 {
     // Configuración de la instalación, editable desde la pantalla "Sistema".
-    // Se guarda en %LOCALAPPDATA%\AppGym\config.json, al lado de la base de datos.
+    // Se guarda en Documentos\LyonFit\Datos\config.json, al lado de la base de datos.
     public class AppSettings
     {
         public string NombreGimnasio { get; set; } = "Mi gimnasio";
@@ -16,6 +16,15 @@ namespace AppGym
 
         // Clave compartida con el ESP32: sin ella nadie de la red puede abrir la puerta.
         public string ClaveTeclado { get; set; } = "";
+
+        // Puerto COM del teclado cuando está conectado por cable USB (ej. "COM3").
+        // Vacío = solo por Wi-Fi.
+        public string? PuertoUsbTeclado { get; set; }
+
+        // Últimos datos usados para programar el teclado por Wi-Fi (para no volver a
+        // escribirlos). La contraseña del Wi-Fi NO se guarda: queda solo en la placa.
+        public string? WifiNombre { get; set; }
+        public string? WifiIpPc { get; set; }
 
         // Meses de cuota que suma cada pago.
         public int MesesPorPago { get; set; } = 1;

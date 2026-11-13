@@ -41,7 +41,9 @@ namespace AppGym
             InitializeComponent();
 
             Logger.LimpiarViejos();
-            Logger.Info($"===== Inicio de AppGym (logs en {Logger.Carpeta}) =====");
+            Logger.Info($"===== Inicio de LyonFit (logs en {Logger.Carpeta}) =====");
+            if (Rutas.CarpetaRenombrada) Logger.Info($"[Datos] La carpeta Documentos\\AppGym pasó a llamarse {Rutas.Raiz}.");
+            if (Rutas.ErrorRenombrar != null) Logger.Aviso($"[Datos] No se pudo renombrar Documentos\\AppGym a LyonFit, se sigue usando la anterior: {Rutas.ErrorRenombrar}");
 
             // Cualquier error que no esté atrapado en otro lado queda registrado acá,
             // aunque después cierre la app.

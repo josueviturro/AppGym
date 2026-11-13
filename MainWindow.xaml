@@ -7,7 +7,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d"
-    Title="AppGym">
+    Title="LyonFit">
 
     <Grid x:Name="RootGrid" Background="{StaticResource BgAppBrush}">
         <Grid.RowDefinitions>
@@ -27,9 +27,9 @@
                 </Grid.ColumnDefinitions>
 
                 <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                    <Image Source="Assets/AppLogo.png" Width="30" Height="30" />
+                    <Image Source="Assets/AppLogoChico.png" Width="32" Height="32" />
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="AppGym" FontSize="15" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" />
+                        <TextBlock Text="LyonFit" FontSize="15" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" />
                         <TextBlock x:Name="TxtNombreGimnasio" Text="Mi gimnasio" FontSize="11" Foreground="{StaticResource TextMutedBrush}" />
                     </StackPanel>
                 </StackPanel>
@@ -42,12 +42,10 @@
                 </StackPanel>
 
                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-                    <Border Background="{StaticResource BgInputBrush}" BorderBrush="{StaticResource BorderColorBrush}" BorderThickness="1" CornerRadius="999" Padding="12,6">
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <Ellipse x:Name="DotTeclado" Width="8" Height="8" Fill="{StaticResource AccentRedBrush}" VerticalAlignment="Center" />
-                            <TextBlock x:Name="TxtTeclado" Text="Teclado desconectado" FontSize="12" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </Border>
+                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="0,0,8,0">
+                        <Ellipse x:Name="DotTeclado" Width="8" Height="8" Fill="{StaticResource AccentRedBrush}" VerticalAlignment="Center" />
+                        <TextBlock x:Name="TxtTeclado" Text="Teclado desconectado" FontSize="12" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
+                    </StackPanel>
                     <Button x:Name="BtnPantallaAcceso" Style="{StaticResource SecondaryActionButtonStyle}" HorizontalAlignment="Left" Content="Pantalla de acceso" Click="BtnPantallaAcceso_Click" />
                 </StackPanel>
             </Grid>
@@ -136,7 +134,7 @@
             <Grid Grid.Column="1">
                 <!-- Sin selección -->
                 <StackPanel x:Name="PanelSinSeleccion" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
-                    <TextBlock Text="👤" FontSize="48" HorizontalAlignment="Center" Opacity="0.6" />
+                    <FontIcon Glyph="&#xE77B;" FontSize="48" Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Center" Opacity="0.5" />
                     <TextBlock Text="Seleccioná un socio de la lista" Style="{StaticResource SectionHeaderStyle}" HorizontalAlignment="Center" />
                     <TextBlock Text="o creá uno nuevo con el botón “+ Nuevo socio”." Style="{StaticResource MutedTextStyle}" HorizontalAlignment="Center" />
                 </StackPanel>
@@ -226,11 +224,7 @@
                                             <RowDefinition Height="Auto" />
                                             <RowDefinition Height="Auto" />
                                         </Grid.RowDefinitions>
-                                        <StackPanel Grid.Row="0" Grid.Column="0">
-                                            <TextBlock Text="Actividad" Style="{StaticResource FieldLabelStyle}" />
-                                            <TextBlock x:Name="FichaActividad" Style="{StaticResource ValueTextStyle}" />
-                                        </StackPanel>
-                                        <StackPanel Grid.Row="0" Grid.Column="1">
+                                        <StackPanel Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2">
                                             <TextBlock Text="Plan" Style="{StaticResource FieldLabelStyle}" />
                                             <TextBlock x:Name="FichaPlan" Style="{StaticResource ValueTextStyle}" />
                                         </StackPanel>
@@ -400,13 +394,9 @@
                                         <RowDefinition Height="Auto" />
                                     </Grid.RowDefinitions>
 
-                                    <StackPanel Grid.Row="0" Grid.Column="0">
-                                        <TextBlock Text="Actividad" Style="{StaticResource FieldLabelStyle}" />
-                                        <TextBox x:Name="TxtActividad" PlaceholderText="Ej.: Musculación" />
-                                    </StackPanel>
-                                    <StackPanel Grid.Row="0" Grid.Column="1">
+                                    <StackPanel Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2">
                                         <TextBlock x:Name="TxtLabelPlan" Text="Plan" Style="{StaticResource FieldLabelStyle}" />
-                                        <ComboBox x:Name="CmbPlanSocio" PlaceholderText="Elegí un plan" />
+                                        <ComboBox x:Name="CmbPlanSocio" PlaceholderText="Elegí un plan" HorizontalAlignment="Stretch" />
                                     </StackPanel>
 
                                     <StackPanel Grid.Row="1" Grid.Column="0">
@@ -633,6 +623,33 @@
                             </StackPanel>
                             <Grid ColumnSpacing="8">
                                 <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Button x:Name="BtnCantidadMenos" Grid.Column="0" Style="{StaticResource SecondaryActionButtonStyle}" Width="44" Height="40" MinWidth="0" Padding="0"
+                                        Click="BtnCantidadMenos_Click" ToolTipService.ToolTip="Uno menos">
+                                    <FontIcon Glyph="&#xE738;" FontSize="14" />
+                                </Button>
+                                <TextBlock x:Name="TxtCantidadVenta" Grid.Column="1" Text="1" MinWidth="44" TextAlignment="Center" VerticalAlignment="Center"
+                                           FontSize="22" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                                <Button x:Name="BtnCantidadMas" Grid.Column="2" Style="{StaticResource SecondaryActionButtonStyle}" Width="44" Height="40" MinWidth="0" Padding="0"
+                                        Click="BtnCantidadMas_Click" ToolTipService.ToolTip="Uno más">
+                                    <FontIcon Glyph="&#xE710;" FontSize="14" />
+                                </Button>
+                                <Button x:Name="BtnCantidadReiniciar" Grid.Column="3" Style="{StaticResource SecondaryActionButtonStyle}" Width="44" Height="40" MinWidth="0" Padding="0"
+                                        Margin="4,0,0,0" Click="BtnCantidadReiniciar_Click" ToolTipService.ToolTip="Volver a 1">
+                                    <FontIcon Glyph="&#xE72C;" FontSize="14" />
+                                </Button>
+                                <StackPanel Grid.Column="4" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                    <TextBlock Text="Total" Style="{StaticResource FieldLabelStyle}" HorizontalAlignment="Right" />
+                                    <TextBlock x:Name="TxtTotalVenta" FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" HorizontalAlignment="Right" />
+                                </StackPanel>
+                            </Grid>
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
@@ -684,28 +701,103 @@
                                 <Ellipse x:Name="DotTeclado2" Width="8" Height="8" Fill="{StaticResource AccentRedBrush}" VerticalAlignment="Center" />
                                 <TextBlock x:Name="TxtTeclado2" Text="Teclado desconectado" Style="{StaticResource MutedTextStyle}" />
                             </StackPanel>
-                            <TextBlock Text="Cargá estos datos en el programa del ESP32 (arduino/AccesoESP32). La PC tiene que tener IP fija en la red del gimnasio." Style="{StaticResource MutedTextStyle}" />
-                            <StackPanel>
-                                <TextBlock Text="Dirección de esta PC" Style="{StaticResource FieldLabelStyle}" />
-                                <TextBlock x:Name="TxtDireccionPc" Style="{StaticResource ValueTextStyle}" FontFamily="Consolas" />
-                            </StackPanel>
+
+                            <!-- Por cable USB -->
+                            <TextBlock Text="Por cable USB" Style="{StaticResource FieldLabelStyle}" Margin="0,4,0,0" />
+                            <TextBlock Text="Con el ESP32 enchufado a esta PC. Cerrá el Monitor serie del Arduino IDE antes de conectar." Style="{StaticResource MutedTextStyle}" />
                             <Grid ColumnSpacing="8">
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="110" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ComboBox x:Name="CmbPuertoUsb" PlaceholderText="Elegí el puerto" />
+                                <Button x:Name="BtnRefrescarPuertosUsb" Grid.Column="1" Style="{StaticResource SecondaryActionButtonStyle}" VerticalAlignment="Stretch" ToolTipService.ToolTip="Volver a buscar puertos" Click="BtnRefrescarPuertosUsb_Click">
+                                    <FontIcon Glyph="&#xE72C;" FontSize="14" />
+                                </Button>
+                                <Button x:Name="BtnConectarUsb" Grid.Column="2" Style="{StaticResource PrimaryActionButtonStyle}" VerticalAlignment="Stretch" Content="Conectar" Click="BtnConectarUsb_Click" />
+                            </Grid>
+
+                            <!-- Grabar el programa en la placa -->
+                            <Border Background="{StaticResource BgInputBrush}" CornerRadius="8" Padding="14,12">
+                                <StackPanel Spacing="10">
+                                    <StackPanel>
+                                        <TextBlock Text="Programar la placa" Style="{StaticResource SectionHeaderStyle}" FontSize="14" />
+                                        <TextBlock x:Name="TxtVersionFirmware" Style="{StaticResource MutedTextStyle}" FontSize="12" />
+                                    </StackPanel>
+                                    <Button x:Name="BtnProgramarTeclado" Style="{StaticResource SecondaryActionButtonStyle}" Click="BtnProgramarTeclado_Click">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <FontIcon Glyph="&#xE896;" FontSize="14" />
+                                            <TextBlock Text="Programar teclado por USB" />
+                                        </StackPanel>
+                                    </Button>
+                                    <StackPanel x:Name="PanelProgramando" Spacing="6" Visibility="Collapsed">
+                                        <ProgressBar x:Name="PbProgramar" Minimum="0" Maximum="100" />
+                                        <TextBlock x:Name="TxtProgramarEstado" Style="{StaticResource MutedTextStyle}" FontSize="12" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <Border BorderBrush="{StaticResource BorderColorBrush}" BorderThickness="0,1,0,0" Margin="0,4,0,0" />
+
+                            <!-- Por Wi-Fi -->
+                            <TextBlock Text="Por Wi-Fi" Style="{StaticResource FieldLabelStyle}" />
+                            <TextBlock Text="Para dejar el teclado en la puerta sin cable a la PC. Se programa una vez con la placa enchufada por USB (puerto de arriba); después se alimenta con la fuente de 5V. La PC tiene que tener IP fija en la red del gimnasio." Style="{StaticResource MutedTextStyle}" />
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="Red Wi-Fi" Style="{StaticResource FieldLabelStyle}" />
+                                    <TextBox x:Name="TxtWifiNombre" PlaceholderText="Nombre de la red" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Text="Contraseña del Wi-Fi" Style="{StaticResource FieldLabelStyle}" />
+                                    <PasswordBox x:Name="PwdWifi" PlaceholderText="No se guarda en la PC" />
+                                </StackPanel>
+                            </Grid>
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="90" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="Dirección de esta PC" Style="{StaticResource FieldLabelStyle}" />
+                                    <ComboBox x:Name="CmbIpPc" PlaceholderText="Sin conexión de red" FontFamily="Consolas" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Text="Puerto" Style="{StaticResource FieldLabelStyle}" />
+                                    <TextBox x:Name="TxtPuertoTeclado" MaxLength="5" BeforeTextChanging="TxtSoloNumeros_BeforeTextChanging" />
+                                </StackPanel>
+                            </Grid>
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0">
-                                    <TextBlock Text="Puerto" Style="{StaticResource FieldLabelStyle}" />
-                                    <TextBox x:Name="TxtPuertoTeclado" MaxLength="5" BeforeTextChanging="TxtSoloNumeros_BeforeTextChanging" />
-                                </StackPanel>
-                                <StackPanel Grid.Column="1">
                                     <TextBlock Text="Clave del teclado" Style="{StaticResource FieldLabelStyle}" />
                                     <TextBox x:Name="TxtClaveTeclado" IsReadOnly="True" FontFamily="Consolas" />
                                 </StackPanel>
-                                <Button x:Name="BtnNuevaClave" Grid.Column="2" Style="{StaticResource SecondaryActionButtonStyle}" VerticalAlignment="Bottom" Padding="12,10" Content="Nueva clave" Click="BtnNuevaClave_Click" />
+                                <Button x:Name="BtnNuevaClave" Grid.Column="1" Style="{StaticResource SecondaryActionButtonStyle}" VerticalAlignment="Bottom" Padding="12,10" Content="Nueva clave" Click="BtnNuevaClave_Click" />
                             </Grid>
-                            <Button x:Name="BtnAplicarTeclado" Style="{StaticResource PrimaryActionButtonStyle}" Content="Guardar y reiniciar conexión" Click="BtnAplicarTeclado_Click" />
+
+                            <Border Background="{StaticResource BgInputBrush}" CornerRadius="8" Padding="14,12">
+                                <StackPanel Spacing="10">
+                                    <Button x:Name="BtnProgramarWifi" Style="{StaticResource PrimaryActionButtonStyle}" Click="BtnProgramarWifi_Click">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <FontIcon Glyph="&#xE701;" FontSize="14" />
+                                            <TextBlock Text="Programar teclado por Wi-Fi" />
+                                        </StackPanel>
+                                    </Button>
+                                    <StackPanel x:Name="PanelProgramandoWifi" Spacing="6" Visibility="Collapsed">
+                                        <ProgressBar x:Name="PbProgramarWifi" Minimum="0" Maximum="100" />
+                                        <TextBlock x:Name="TxtProgramarWifiEstado" Style="{StaticResource MutedTextStyle}" FontSize="12" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                            <Button x:Name="BtnAplicarTeclado" Style="{StaticResource SecondaryActionButtonStyle}" Content="Solo guardar puerto y clave (sin programar)" Click="BtnAplicarTeclado_Click" />
                         </StackPanel>
                     </Border>
 
@@ -729,7 +821,7 @@
                         <StackPanel Spacing="12">
                             <TextBlock Text="Datos" Style="{StaticResource SectionHeaderStyle}" />
                             <StackPanel>
-                                <TextBlock Text="Base de datos" Style="{StaticResource FieldLabelStyle}" />
+                                <TextBlock Text="Carpeta de LyonFit" Style="{StaticResource FieldLabelStyle}" />
                                 <TextBlock x:Name="TxtRutaDatos" Style="{StaticResource MutedTextStyle}" IsTextSelectionEnabled="True" />
                             </StackPanel>
                             <Grid ColumnSpacing="8">
@@ -738,7 +830,7 @@
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
                                 <Button x:Name="BtnCopiaSeguridad" Grid.Column="0" Style="{StaticResource SecondaryActionButtonStyle}" Content="Hacer copia de seguridad" Click="BtnCopiaSeguridad_Click" />
-                                <Button x:Name="BtnAbrirCarpetaDatos" Grid.Column="1" Style="{StaticResource SecondaryActionButtonStyle}" Content="Abrir carpeta de datos" Click="BtnAbrirCarpetaDatos_Click" />
+                                <Button x:Name="BtnAbrirCarpetaDatos" Grid.Column="1" Style="{StaticResource SecondaryActionButtonStyle}" Content="Abrir carpeta de LyonFit" Click="BtnAbrirCarpetaDatos_Click" />
                             </Grid>
                             <Button x:Name="BtnDatosDemo" Style="{StaticResource SecondaryActionButtonStyle}" Content="Cargar datos de ejemplo" Click="BtnDatosDemo_Click"
                                     ToolTipService.ToolTip="Agrega socios ficticios con pagos y accesos, y planes y productos si no hay" />

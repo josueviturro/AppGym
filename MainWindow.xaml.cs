@@ -39,6 +39,7 @@ namespace AppGym
         private readonly AccesoService _accesoService = new();
 
         private AccessServer? _servidorTeclado;
+        private SerialKeypad? _tecladoUsb;
         private readonly DispatcherQueueTimer _timerEstadoTeclado;
         private AccessDisplayWindow? _pantallaAcceso;
 
@@ -51,6 +52,10 @@ namespace AppGym
         public MainWindow()
         {
             InitializeComponent();
+#if !DEBUG
+            // La versión para el gimnasio (Release) no ofrece cargar socios ficticios.
+            BtnDatosDemo.Visibility = Visibility.Collapsed;
+#endif
 
             var windowHandle = WindowNative.GetWindowHandle(this);
             _appWindow = AppWindow.GetFromWindowId(Win32Interop.GetWindowIdFromWindow(windowHandle));
@@ -80,12 +85,14 @@ namespace AppGym
             _timerEstadoTeclado.Start();
 
             IniciarServidorTeclado(avisar: false);
+            ConectarTecladoUsb(avisar: false);
             AbrirPantallaAcceso();
 
             Closed += (_, _) =>
             {
                 _timerEstadoTeclado.Stop();
                 _servidorTeclado?.Dispose();
+                _tecladoUsb?.Dispose();
                 _pantallaAcceso?.Close();
             };
 
@@ -451,7 +458,6 @@ namespace AppGym
             FichaContacto.Text = Formato.Texto(socio.ContactoEmergenciaNombre);
             FichaContactoTelefono.Text = Formato.Texto(socio.ContactoEmergenciaTelefono);
 
-            FichaActividad.Text = Formato.Texto(socio.Actividad);
             FichaPlan.Text = Formato.Texto(socio.Arancel);
             FichaVencimiento.Text = Formato.Fecha(socio.FechaVencimiento);
             FichaVencimientoDetalle.Text = Formato.EstadoVencimiento(socio.FechaVencimiento);
@@ -675,7 +681,6 @@ namespace AppGym
             TxtTelefono.Text = socio?.Telefono ?? "";
             TxtContactoNombre.Text = socio?.ContactoEmergenciaNombre ?? "";
             TxtContactoTelefono.Text = socio?.ContactoEmergenciaTelefono ?? "";
-            TxtActividad.Text = socio?.Actividad ?? "";
             DpVencimiento.Date = AOffset(socio?.FechaVencimiento);
             DpVencimiento.PlaceholderText = esNuevo ? "Automático: en un mes" : "Sin fecha";
             CargarPlanesEnCombo(CmbPlanSocio, planes, socio?.Arancel);
@@ -717,7 +722,7 @@ namespace AppGym
                 Telefono = TxtTelefono.Text.Trim(),
                 ContactoEmergenciaNombre = TxtContactoNombre.Text.Trim(),
                 ContactoEmergenciaTelefono = TxtContactoTelefono.Text.Trim(),
-                Actividad = TxtActividad.Text.Trim(),
+                Actividad = _socioEnEdicion?.Actividad, // ya no se pide: el plan dice la actividad
                 FechaVencimiento = DpVencimiento.Date?.DateTime.Date,
                 Arancel = plan?.Nombre ?? _socioEnEdicion?.Arancel,
                 FechaAlta = _socioEnEdicion?.FechaAlta ?? DateTime.Today,
@@ -876,19 +881,62 @@ namespace AppGym
             ActualizarEstadoTeclado();
         }
 
+        // Conecta el teclado por USB en el puerto guardado (si hay uno).
+        private void ConectarTecladoUsb(bool avisar)
+        {
+            _tecladoUsb?.Dispose();
+            _tecladoUsb = null;
+
+            var puerto = AppSettings.Instance.PuertoUsbTeclado;
+            if (string.IsNullOrWhiteSpace(puerto))
+            {
+                ActualizarEstadoTeclado();
+                return;
+            }
+
+            try
+            {
+                _tecladoUsb = new SerialKeypad(puerto, ProcesarIngresoDesdeTecladoAsync);
+                _tecladoUsb.TecleoRecibido += tipeado =>
+                    DispatcherQueue.TryEnqueue(() => _pantallaAcceso?.MostrarTecleo(tipeado));
+                if (avisar) MostrarAviso(InfoBarSeverity.Success, "Teclado USB", $"Escuchando el teclado en {puerto}. Probá apretar una tecla.");
+            }
+            catch (Exception ex)
+            {
+                Logger.Error($"[Teclado USB] No se pudo abrir {puerto}", ex);
+                if (avisar)
+                {
+                    _ = ShowErrorAsync("No se pudo conectar el teclado por USB",
+                        $"No se pudo abrir {puerto}. Revisá que el ESP32 esté enchufado y que el Monitor serie del Arduino IDE esté cerrado (no pueden usar el puerto los dos a la vez).\n\n{ex.Message}");
+                }
+            }
+
+            ActualizarEstadoTeclado();
+        }
+
         private void ActualizarEstadoTeclado()
         {
             string texto;
             bool ok;
-            if (_servidorTeclado == null)
+            if (_tecladoUsb?.DispositivoConectado == true)
+            {
+                texto = $"Teclado conectado (USB {_tecladoUsb.NombrePuerto})";
+                ok = true;
+            }
+            else if (_servidorTeclado?.DispositivoConectado == true)
+            {
+                texto = $"Teclado conectado (Wi-Fi {_servidorTeclado.IpDispositivo})";
+                ok = true;
+            }
+            else if (_tecladoUsb?.Abierto == true)
+            {
+                texto = $"Esperando teclado en {_tecladoUsb.NombrePuerto}";
+                ok = false;
+            }
+            else if (_servidorTeclado == null && _tecladoUsb == null)
             {
                 texto = "Teclado: error de conexión";
                 ok = false;
-            }
-            else if (_servidorTeclado.DispositivoConectado)
-            {
-                texto = $"Teclado conectado ({_servidorTeclado.IpDispositivo})";
-                ok = true;
             }
             else
             {
@@ -1087,6 +1135,7 @@ namespace AppGym
 
             BtnEliminarCatalogo.Visibility = Vis(item != null);
             PanelVenta.Visibility = Vis(item != null && CatalogoEsProductos);
+            CambiarCantidadVenta(1);
         }
 
         private void ListaCatalogo_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -1167,6 +1216,27 @@ namespace AppGym
             RecargarCatalogo();
         }
 
+        // ----- Cantidad de la venta (- / + / volver a 1) -----
+
+        private const int CantidadVentaMaxima = 99;
+        private int _cantidadVenta = 1;
+
+        private void CambiarCantidadVenta(int cantidad)
+        {
+            _cantidadVenta = Math.Clamp(cantidad, 1, CantidadVentaMaxima);
+            TxtCantidadVenta.Text = _cantidadVenta.ToString(CultureInfo.InvariantCulture);
+            BtnCantidadMenos.IsEnabled = _cantidadVenta > 1;
+            BtnCantidadMas.IsEnabled = _cantidadVenta < CantidadVentaMaxima;
+            BtnCantidadReiniciar.IsEnabled = _cantidadVenta != 1;
+            TxtTotalVenta.Text = _catalogoSeleccionado == null ? "" : Formato.Monto(_catalogoSeleccionado.Precio * _cantidadVenta);
+        }
+
+        private void BtnCantidadMenos_Click(object sender, RoutedEventArgs e) => CambiarCantidadVenta(_cantidadVenta - 1);
+
+        private void BtnCantidadMas_Click(object sender, RoutedEventArgs e) => CambiarCantidadVenta(_cantidadVenta + 1);
+
+        private void BtnCantidadReiniciar_Click(object sender, RoutedEventArgs e) => CambiarCantidadVenta(1);
+
         private async void BtnVenderEfectivo_Click(object sender, RoutedEventArgs e) => await VenderAsync(transferencia: false);
 
         private async void BtnVenderTransferencia_Click(object sender, RoutedEventArgs e) => await VenderAsync(transferencia: true);
@@ -1176,8 +1246,15 @@ namespace AppGym
             var item = _catalogoSeleccionado;
             if (item == null || !CatalogoEsProductos) return;
 
+            var cantidad = _cantidadVenta;
+            var total = item.Precio * cantidad;
+            var totalTexto = Formato.Monto(total);
+            // En la caja queda un solo movimiento por el total, con la cantidad en el concepto.
+            var concepto = cantidad == 1 ? item.Nombre : $"{item.Nombre} x{cantidad}";
+            var detalle = cantidad == 1 ? $"\"{item.Nombre}\"" : $"{cantidad} × \"{item.Nombre}\"";
+
             var medio = transferencia ? "transferencia" : "efectivo";
-            if (!await ConfirmAsync("Confirmar venta", $"¿Registrar la venta de \"{item.Nombre}\" por {item.PrecioTexto} en {medio}?", "Vender")) return;
+            if (!await ConfirmAsync("Confirmar venta", $"¿Registrar la venta de {detalle} por {totalTexto} en {medio}?", "Vender")) return;
 
             try
             {
@@ -1185,8 +1262,8 @@ namespace AppGym
                 {
                     SocioDni = Pago.DniVentaProducto,
                     SocioNombre = "Venta de producto",
-                    Arancel = item.Nombre,
-                    Monto = item.Precio,
+                    Arancel = concepto,
+                    Monto = total,
                     FechaPago = DateTime.Now,
                     Transferencia = transferencia,
                 });
@@ -1197,7 +1274,8 @@ namespace AppGym
                 return;
             }
 
-            MostrarAviso(InfoBarSeverity.Success, "Venta registrada", $"{item.Nombre} — {item.PrecioTexto} ({medio})");
+            CambiarCantidadVenta(1);
+            MostrarAviso(InfoBarSeverity.Success, "Venta registrada", $"{concepto} — {totalTexto} ({medio})");
         }
 
         // =====================================================================
@@ -1211,7 +1289,7 @@ namespace AppGym
 
             MostrarConfigTeclado();
 
-            TxtRutaDatos.Text = Database.RutaArchivo;
+            TxtRutaDatos.Text = $"{Rutas.Raiz}\n  Datos · Copias de seguridad · Registros";
             try
             {
                 var pendientes = Database.ContarPendientesSync();
@@ -1229,13 +1307,250 @@ namespace AppGym
         private void MostrarConfigTeclado()
         {
             var config = AppSettings.Instance;
+
+            // IP de esta PC: se prefiere la de una red local común (192.168.x / 10.x).
             var ips = AccessServer.IpsLocales();
-            TxtDireccionPc.Text = ips.Count == 0
-                ? "Sin conexión de red"
-                : string.Join("\n", ips.Select(ip => $"{ip}:{config.PuertoTeclado}"));
+            var ipElegida = config.WifiIpPc != null && ips.Contains(config.WifiIpPc)
+                ? config.WifiIpPc
+                : ips.FirstOrDefault(ip => ip.StartsWith("192.168.", StringComparison.Ordinal))
+                  ?? ips.FirstOrDefault(ip => ip.StartsWith("10.", StringComparison.Ordinal))
+                  ?? ips.FirstOrDefault();
+            CmbIpPc.SelectedIndex = -1;
+            CmbIpPc.ItemsSource = ips;
+            CmbIpPc.SelectedIndex = ipElegida == null ? -1 : ips.IndexOf(ipElegida);
+
+            if (string.IsNullOrEmpty(TxtWifiNombre.Text)) TxtWifiNombre.Text = config.WifiNombre ?? "";
             TxtPuertoTeclado.Text = config.PuertoTeclado.ToString(CultureInfo.InvariantCulture);
             TxtClaveTeclado.Text = config.ClaveTeclado;
+            RefrescarPuertosUsb();
             ActualizarEstadoTeclado();
+
+            var version = ProgramadorTeclado.Version;
+            TxtVersionFirmware.Text = version == null
+                ? "No se encontró el programa del teclado en la carpeta Firmware."
+                : $"Graba en el ESP32 el programa del teclado (versión del {version}). Tiene que estar enchufado por USB.";
+        }
+
+        private async void BtnProgramarTeclado_Click(object sender, RoutedEventArgs e)
+        {
+            await ProgramarTecladoAsync(porWifi: false);
+        }
+
+        private async void BtnProgramarWifi_Click(object sender, RoutedEventArgs e)
+        {
+            await ProgramarTecladoAsync(porWifi: true);
+        }
+
+        // Graba el programa en la placa (por USB) y le manda su configuración:
+        // modo USB, o modo Wi-Fi con la red, la IP de esta PC y la clave.
+        private async Task ProgramarTecladoAsync(bool porWifi)
+        {
+            var barra = porWifi ? PbProgramarWifi : PbProgramar;
+            var estado = porWifi ? TxtProgramarWifiEstado : TxtProgramarEstado;
+            var panel = porWifi ? PanelProgramandoWifi : PanelProgramando;
+
+            if (CmbPuertoUsb.SelectedItem is not string puerto)
+            {
+                await ShowErrorAsync("Falta el puerto USB",
+                    "Enchufá el ESP32 por USB, tocá el botón de actualizar puertos (en \"Por cable USB\") y elegí su puerto (por ejemplo COM3).");
+                return;
+            }
+
+            // ----- Datos del Wi-Fi -----
+            var config = AppSettings.Instance;
+            string configuracion;
+            var red = TxtWifiNombre.Text.Trim();
+            var ip = CmbIpPc.SelectedItem as string;
+            if (porWifi)
+            {
+                var faltantes = new List<string>();
+                if (red.Length == 0) faltantes.Add("la red Wi-Fi");
+                if (PwdWifi.Password.Length == 0) faltantes.Add("la contraseña del Wi-Fi");
+                if (ip == null) faltantes.Add("la dirección de esta PC");
+                if (faltantes.Count > 0)
+                {
+                    await ShowErrorAsync("Faltan datos", "Completá " + string.Join(", ", faltantes) + ".");
+                    return;
+                }
+                if (!int.TryParse(TxtPuertoTeclado.Text.Trim(), out var puertoRed) || puertoRed < 1024 || puertoRed > 65535)
+                {
+                    await ShowErrorAsync("Puerto inválido", "Usá un número entre 1024 y 65535 (por ejemplo 8080).");
+                    return;
+                }
+                if (red.Contains('\t') || PwdWifi.Password.Contains('\t'))
+                {
+                    await ShowErrorAsync("Datos inválidos", "La red o la contraseña tienen un carácter no permitido (tabulación).");
+                    return;
+                }
+
+                // Se guardan (sin la contraseña) y se reinicia la escucha con este puerto y clave.
+                config.WifiNombre = red;
+                config.WifiIpPc = ip;
+                config.PuertoTeclado = puertoRed;
+                config.ClaveTeclado = TxtClaveTeclado.Text.Trim();
+                try { config.Guardar(); }
+                catch (Exception ex) { await ShowErrorAsync("No se pudo guardar la configuración", ex.Message); return; }
+                IniciarServidorTeclado(avisar: false);
+
+                configuracion = string.Join("\t", "wifi", red, PwdWifi.Password, ip, puertoRed.ToString(CultureInfo.InvariantCulture), config.ClaveTeclado);
+            }
+            else
+            {
+                configuracion = "usb";
+            }
+
+            var mensaje = porWifi
+                ? $"Se va a programar la placa conectada en {puerto} para que funcione por Wi-Fi en la red \"{red}\", hablando con esta PC ({ip}). Tarda menos de un minuto: no la desenchufes mientras tanto."
+                : $"Se va a grabar el programa del teclado en la placa conectada en {puerto}, para que funcione por cable USB. Tarda menos de un minuto: no la desenchufes mientras tanto.";
+            if (!await ConfirmAsync(porWifi ? "Programar teclado por Wi-Fi" : "Programar teclado por USB", mensaje, "Programar")) return;
+
+            // Si la app está escuchando el teclado por USB, hay que soltar el puerto para grabar.
+            var reconectarUsb = _tecladoUsb != null;
+            _tecladoUsb?.Dispose();
+            _tecladoUsb = null;
+            ActualizarEstadoTeclado();
+
+            BtnProgramarTeclado.IsEnabled = false;
+            BtnProgramarWifi.IsEnabled = false;
+            BtnConectarUsb.IsEnabled = false;
+            panel.Visibility = Visibility.Visible;
+            barra.IsIndeterminate = true;
+            barra.ShowError = false;
+            estado.Text = "Iniciando...";
+
+            void Mostrar(double? porcentaje, string texto)
+            {
+                if (porcentaje is double valor) { barra.IsIndeterminate = false; barra.Value = valor; }
+                else barra.IsIndeterminate = true;
+                estado.Text = texto;
+            }
+
+            // El grabado ocupa hasta el 85 %; el resto es configurar y comprobar.
+            var progreso = new Progress<(double? Porcentaje, string Texto)>(p =>
+                Mostrar(p.Porcentaje is double v ? v * 0.85 : null, p.Texto));
+
+            string? error;
+            try
+            {
+                error = await ProgramadorTeclado.GrabarAsync(puerto, progreso);
+                if (error == null)
+                {
+                    Mostrar(88, "Enviando la configuración a la placa...");
+                    await Task.Delay(1200); // que termine de arrancar después del grabado
+                    error = await ProgramadorTeclado.EnviarConfiguracionAsync(puerto, configuracion);
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.Error("[Programar teclado] Error inesperado", ex);
+                error = ex.Message;
+            }
+
+            if (error == null && porWifi)
+            {
+                // Se espera a que el teclado aparezca por la red (manda un aviso cada 10 s).
+                Mostrar(null, $"Esperando que el teclado se conecte a \"{red}\"...");
+                var limite = DateTime.Now.AddSeconds(45);
+                while (DateTime.Now < limite && _servidorTeclado?.DispositivoConectado != true)
+                {
+                    await Task.Delay(500);
+                }
+                if (_servidorTeclado?.DispositivoConectado != true)
+                {
+                    error = $"La placa quedó programada, pero no llegó a conectarse a esta PC por Wi-Fi. Revisá:\n\n" +
+                            $"• Que la red \"{red}\" y la contraseña estén bien escritas.\n" +
+                            $"• Que la PC esté en esa misma red y que su dirección sea {ip}.\n" +
+                            "• Que el Firewall de Windows permita a LyonFit usar la red privada.\n\n" +
+                            "Después tocá \"Programar teclado por Wi-Fi\" de nuevo.";
+                }
+            }
+
+            BtnProgramarTeclado.IsEnabled = true;
+            BtnProgramarWifi.IsEnabled = true;
+            BtnConectarUsb.IsEnabled = true;
+
+            if (error == null)
+            {
+                Mostrar(100, porWifi ? "Listo: el teclado está conectado por Wi-Fi." : "Listo: el teclado quedó programado.");
+                Logger.Info($"[Programar teclado] Placa programada en {puerto} ({(porWifi ? $"Wi-Fi {red} -> {ip}" : "USB")}).");
+
+                // Por USB, la app queda escuchando ese puerto. Por Wi-Fi, ya no hace falta.
+                config.PuertoUsbTeclado = porWifi ? null : puerto;
+                try { config.Guardar(); } catch (Exception ex) { Logger.Error("[Config] No se pudo guardar", ex); }
+
+                if (!porWifi)
+                {
+                    await Task.Delay(1500); // la placa se reinicia al recibir la configuración
+                    ConectarTecladoUsb(avisar: false);
+                }
+                RefrescarPuertosUsb();
+                ActualizarEstadoTeclado();
+                MostrarAviso(InfoBarSeverity.Success, "Teclado programado", porWifi
+                    ? "Ya podés desenchufar la placa de la PC y alimentarla con la fuente de 5V."
+                    : $"La placa en {puerto} ya tiene el programa del teclado.");
+            }
+            else
+            {
+                barra.IsIndeterminate = false;
+                barra.ShowError = true;
+                estado.Text = "No se pudo completar.";
+                if (reconectarUsb && !porWifi) ConectarTecladoUsb(avisar: false);
+                RefrescarPuertosUsb();
+                await ShowErrorAsync("No se pudo programar el teclado", error);
+            }
+        }
+
+        private void RefrescarPuertosUsb()
+        {
+            var puertos = System.IO.Ports.SerialPort.GetPortNames().Distinct().OrderBy(p => p).ToList();
+            var guardado = AppSettings.Instance.PuertoUsbTeclado;
+
+            // El puerto guardado se muestra aunque ahora no esté (ESP32 desenchufado).
+            if (!string.IsNullOrWhiteSpace(guardado) && !puertos.Contains(guardado)) puertos.Insert(0, guardado);
+
+            // Se elige por posición y después de vaciar la selección: si se reemplaza la
+            // lista y se asigna el mismo valor que ya estaba, WinUI deja el combo en blanco.
+            var elegido = !string.IsNullOrWhiteSpace(guardado) ? guardado : puertos.LastOrDefault();
+            CmbPuertoUsb.SelectedIndex = -1;
+            CmbPuertoUsb.ItemsSource = puertos;
+            CmbPuertoUsb.SelectedIndex = elegido == null ? -1 : puertos.IndexOf(elegido);
+            CmbPuertoUsb.PlaceholderText = puertos.Count == 0 ? "No se detectaron puertos" : "Elegí el puerto";
+            BtnConectarUsb.Content = _tecladoUsb != null ? "Desconectar" : "Conectar";
+        }
+
+        private void BtnRefrescarPuertosUsb_Click(object sender, RoutedEventArgs e) => RefrescarPuertosUsb();
+
+        private async void BtnConectarUsb_Click(object sender, RoutedEventArgs e)
+        {
+            var config = AppSettings.Instance;
+
+            if (_tecladoUsb != null)
+            {
+                // Desconectar
+                config.PuertoUsbTeclado = null;
+            }
+            else
+            {
+                if (CmbPuertoUsb.SelectedItem is not string puerto)
+                {
+                    await ShowErrorAsync("Falta el puerto", "Enchufá el ESP32, tocá el botón de actualizar y elegí su puerto (por ejemplo COM3).");
+                    return;
+                }
+                config.PuertoUsbTeclado = puerto;
+            }
+
+            try
+            {
+                config.Guardar();
+            }
+            catch (Exception ex)
+            {
+                await ShowErrorAsync("No se pudo guardar la configuración", ex.Message);
+                return;
+            }
+
+            ConectarTecladoUsb(avisar: config.PuertoUsbTeclado != null);
+            RefrescarPuertosUsb();
         }
 
         private async void BtnNuevaClave_Click(object sender, RoutedEventArgs e)
@@ -1305,18 +1620,11 @@ namespace AppGym
         {
             try
             {
-                var picker = new FileSavePicker();
-                InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(this));
-                picker.SuggestedFileName = $"appgym-copia-{DateTime.Now:yyyy-MM-dd_HHmm}";
-                picker.FileTypeChoices.Add("Base de datos AppGym", new List<string> { ".db" });
-
-                var file = await picker.PickSaveFileAsync();
-                if (file == null) return;
-
-                var destino = file.Path;
-                await Task.Run(() => Database.CopiaDeSeguridad(destino));
+                // Se guarda directo en "Copias de seguridad", con fecha y hora en el nombre.
+                var destino = await Task.Run(() => Database.CopiaDeSeguridad());
                 Logger.Info($"[Datos] Copia de seguridad creada en {destino}");
-                MostrarAviso(InfoBarSeverity.Success, "Copia de seguridad lista", file.Name);
+                MostrarAviso(InfoBarSeverity.Success, "Copia de seguridad lista",
+                    $"{Path.GetFileName(destino)} en {Rutas.CopiasDeSeguridad}.");
             }
             catch (Exception ex)
             {
@@ -1324,10 +1632,13 @@ namespace AppGym
             }
         }
 
-        private void BtnAbrirCarpetaDatos_Click(object sender, RoutedEventArgs e) => AbrirCarpeta(Database.Carpeta);
+        private void BtnAbrirCarpetaDatos_Click(object sender, RoutedEventArgs e) => AbrirCarpeta(Rutas.Raiz);
 
         private async void BtnDatosDemo_Click(object sender, RoutedEventArgs e)
         {
+#if !DEBUG
+            await Task.CompletedTask;
+#else
             var confirmado = await ConfirmAsync("Cargar datos de ejemplo",
                 "Se van a agregar 18 socios ficticios con sus pagos y accesos (y planes y productos, si todavía no hay). " +
                 "Los socios que ya existen no se duplican. ¿Continuar?", "Cargar");
@@ -1347,6 +1658,7 @@ namespace AppGym
             CargarSistema();
             MostrarAviso(InfoBarSeverity.Success, "Datos de ejemplo",
                 cargados == 0 ? "Los socios de ejemplo ya estaban cargados." : $"Se cargaron {cargados} socios. Miralos en la pestaña Socios.");
+#endif
         }
 
         private static void AbrirCarpeta(string carpeta)

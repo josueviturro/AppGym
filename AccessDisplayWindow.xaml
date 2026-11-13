@@ -6,7 +6,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d"
-    Title="AppGym - Acceso">
+    Title="LyonFit - Acceso">
 
     <Grid x:Name="RootGrid" Background="{StaticResource BgAppBrush}">
         <Grid.Resources>
@@ -30,19 +30,40 @@
 
         <!-- Estado de espera -->
         <StackPanel x:Name="ContenidoIdle" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="24">
-            <Image Source="Assets/AppLogo.png" Width="140" Height="140" Stretch="Uniform" HorizontalAlignment="Center" />
+            <Image Source="Assets/AppLogo.png" Width="180" Height="180" Stretch="Uniform" HorizontalAlignment="Center" />
             <TextBlock x:Name="TxtGimnasio" FontSize="44" FontWeight="Bold"
                        Foreground="{StaticResource TextPrimaryBrush}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
             <TextBlock x:Name="TxtInstruccion" Text="Ingresá tu DNI en el teclado y apretá #" FontSize="28" FontWeight="SemiBold" Opacity="0.7"
                        Foreground="{StaticResource TextPrimaryBrush}" HorizontalAlignment="Center" TextAlignment="Center" />
 
-            <!-- Lo que el socio va tipeando en el teclado -->
-            <Border x:Name="PanelTecleo" HorizontalAlignment="Center" MinWidth="520" Padding="48,20" CornerRadius="16"
-                    Background="{StaticResource BgPanelBrush}" BorderBrush="{StaticResource AccentBrush}" BorderThickness="2"
-                    Visibility="Collapsed">
-                <TextBlock x:Name="TxtTecleo" FontSize="88" FontWeight="Bold" FontFamily="Consolas"
-                           Foreground="{StaticResource TextPrimaryBrush}" HorizontalAlignment="Center" CharacterSpacing="40" />
-            </Border>
+            <!-- Lo que el socio va tipeando en el teclado, con las instrucciones abajo -->
+            <StackPanel x:Name="PanelTecleo" Spacing="20" HorizontalAlignment="Center" Visibility="Collapsed">
+                <Border HorizontalAlignment="Center" MinWidth="520" Padding="48,20" CornerRadius="16"
+                        Background="{StaticResource BgPanelBrush}" BorderBrush="{StaticResource AccentBrush}" BorderThickness="2">
+                    <TextBlock x:Name="TxtTecleo" FontSize="88" FontWeight="Bold" FontFamily="Consolas"
+                               Foreground="{StaticResource TextPrimaryBrush}" HorizontalAlignment="Center" CharacterSpacing="40" />
+                </Border>
+                <StackPanel Orientation="Horizontal" Spacing="40" HorizontalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <Border Width="44" Height="44" CornerRadius="8" Background="{StaticResource AccentBrush}">
+                            <TextBlock Text="B" FontSize="24" FontWeight="Bold" Foreground="{StaticResource OnPrimaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <TextBlock Text="Borrar un número" FontSize="24" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <Border Width="44" Height="44" CornerRadius="8" Background="{StaticResource AccentBrush}">
+                            <TextBlock Text="A" FontSize="24" FontWeight="Bold" Foreground="{StaticResource OnPrimaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <TextBlock Text="Borrar todo" FontSize="24" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <Border Width="44" Height="44" CornerRadius="8" Background="{StaticResource AccentBrush}">
+                            <TextBlock Text="#" FontSize="24" FontWeight="Bold" Foreground="{StaticResource OnPrimaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <TextBlock Text="Ingresar" FontSize="24" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </StackPanel>
+            </StackPanel>
         </StackPanel>
 
         <!-- Resultado del acceso -->

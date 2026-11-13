@@ -4,9 +4,9 @@ using System.Linq;
 
 namespace AppGym
 {
-    // Registro de la app: escribe en "Logs\appgym-AAAA-MM-DD.log", al lado del
-    // ejecutable (o en %LOCALAPPDATA%\AppGym\Logs si esa carpeta no deja
-    // escribir). Nunca tira excepciones: si no puede escribir, sigue de largo.
+    // Registro de la app: escribe en Documentos\LyonFit\Registros\appgym-AAAA-MM-DD.log
+    // (o en %LOCALAPPDATA%\AppGym\Registros si esa carpeta no deja escribir).
+    // Nunca tira excepciones: si no puede escribir, sigue de largo.
     public static class Logger
     {
         private static readonly object Sync = new();
@@ -62,7 +62,7 @@ namespace AppGym
         {
             try
             {
-                var carpeta = Path.Combine(AppContext.BaseDirectory, "Logs");
+                var carpeta = Rutas.Registros;
                 Directory.CreateDirectory(carpeta);
                 var prueba = Path.Combine(carpeta, ".prueba");
                 File.WriteAllText(prueba, "");
@@ -71,7 +71,7 @@ namespace AppGym
             }
             catch
             {
-                var carpeta = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AppGym", "Logs");
+                var carpeta = Path.Combine(Rutas.DatosAnteriores, "Registros");
                 try { Directory.CreateDirectory(carpeta); } catch { }
                 return carpeta;
             }

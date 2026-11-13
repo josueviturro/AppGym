@@ -8,3 +8,6 @@ obj/
 *.db
 *.db-wal
 *.db-shm
+
+## Compilación del firmware del ESP32 (se regenera con arduino/compilar-firmware.ps1)
+arduino/**/build/

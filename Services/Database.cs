@@ -5,7 +5,7 @@ using System.IO;
 
 namespace AppGym
 {
-    // Base de datos local (SQLite) en %LOCALAPPDATA%\AppGym\appgym.db.
+    // Base de datos local (SQLite) en Documentos\LyonFit\Datos\appgym.db (ver Rutas).
     //
     // Todas las tablas llevan tres columnas pensadas para la sincronización con la nube:
     //   updated_at      fecha/hora UTC de la última modificación
@@ -16,8 +16,7 @@ namespace AppGym
     {
         private const int VersionEsquema = 2;
 
-        public static string Carpeta { get; } = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AppGym");
+        public static string Carpeta => Rutas.Datos;
 
         public static string RutaArchivo => Path.Combine(Carpeta, "appgym.db");
 
@@ -37,6 +36,8 @@ namespace AppGym
         public static void Inicializar()
         {
             Directory.CreateDirectory(Carpeta);
+            Directory.CreateDirectory(Rutas.CopiasDeSeguridad);
+            MigrarDesdeUbicacionAnterior();
 
             using var conexion = Abrir();
             Ejecutar(conexion, "PRAGMA journal_mode = WAL;");
@@ -59,6 +60,59 @@ namespace AppGym
             }
 
             Logger.Info($"[Datos] Base de datos lista en {RutaArchivo}");
+        }
+
+        // Las versiones anteriores guardaban todo en %LOCALAPPDATA%\AppGym (oculta).
+        // Si la carpeta nueva todavía no tiene base y la vieja sí, se mueven los
+        // archivos (base, sus temporales y config.json). Solo pasa una vez.
+        private static void MigrarDesdeUbicacionAnterior()
+        {
+            var baseAnterior = Path.Combine(Rutas.DatosAnteriores, "appgym.db");
+            if (File.Exists(RutaArchivo) || !File.Exists(baseAnterior)) return;
+
+            var nombres = new[] { "appgym.db", "appgym.db-wal", "appgym.db-shm", "config.json" };
+            var copiados = new System.Collections.Generic.List<string>();
+            try
+            {
+                // Primero se copia todo; los originales se borran solo si todo salió bien.
+                foreach (var nombre in nombres)
+                {
+                    var origen = Path.Combine(Rutas.DatosAnteriores, nombre);
+                    if (!File.Exists(origen)) continue;
+                    var destino = Path.Combine(Carpeta, nombre);
+                    File.Copy(origen, destino, overwrite: true);
+                    copiados.Add(destino);
+                }
+            }
+            catch (Exception ex)
+            {
+                // No se pudo copiar (por ejemplo, otra copia de la app abierta): se
+                // deshace lo copiado y los datos siguen intactos en la ubicación vieja.
+                foreach (var archivo in copiados)
+                {
+                    try { File.Delete(archivo); } catch { }
+                }
+                Logger.Error($"[Datos] No se pudieron mover los datos desde {Rutas.DatosAnteriores}", ex);
+                throw new InvalidOperationException(
+                    $"No se pudieron mover los datos a {Carpeta}. Cerrá cualquier otra copia de la app y volvé a abrirla.", ex);
+            }
+
+            foreach (var nombre in nombres)
+            {
+                try { File.Delete(Path.Combine(Rutas.DatosAnteriores, nombre)); }
+                catch (Exception ex) { Logger.Aviso($"[Datos] No se pudo borrar {nombre} de la ubicación anterior: {ex.Message}"); }
+            }
+            Logger.Info($"[Datos] Datos movidos de {Rutas.DatosAnteriores} a {Carpeta}");
+        }
+
+        // Copia de seguridad en "Copias de seguridad", con fecha y hora en el nombre.
+        // Devuelve la ruta del archivo creado.
+        public static string CopiaDeSeguridad()
+        {
+            Directory.CreateDirectory(Rutas.CopiasDeSeguridad);
+            var destino = Path.Combine(Rutas.CopiasDeSeguridad, $"appgym-{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.db");
+            CopiaDeSeguridad(destino);
+            return destino;
         }
 
         // Copia de seguridad consistente aunque la app esté usando la base.
