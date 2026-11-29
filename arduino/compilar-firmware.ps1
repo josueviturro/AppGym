@@ -6,8 +6,8 @@
 # Correrlo cada vez que se cambie el sketch:
 #   powershell -ExecutionPolicy Bypass -File arduino\compilar-firmware.ps1
 #
-# Requiere el Arduino IDE 2 instalado, con el paquete "esp32" y la librería
-# "Keypad" (solo en la PC de desarrollo, no en la del gimnasio).
+# Requiere el Arduino IDE 2 instalado, con el paquete "esp32" (solo en la PC
+# de desarrollo, no en la del gimnasio).
 # =====================================================================
 $ErrorActionPreference = 'Stop'
 

@@ -45,20 +45,20 @@
                 </Border>
                 <StackPanel Orientation="Horizontal" Spacing="40" HorizontalAlignment="Center">
                     <StackPanel Orientation="Horizontal" Spacing="12">
-                        <Border Width="44" Height="44" CornerRadius="8" Background="{StaticResource AccentBrush}">
-                            <TextBlock Text="B" FontSize="24" FontWeight="Bold" Foreground="{StaticResource OnPrimaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <Border MinWidth="44" Height="44" Padding="10,0" CornerRadius="8" Background="{StaticResource AccentBrush}">
+                            <TextBlock x:Name="ChipBorrarUno" Text="B" FontSize="24" FontWeight="Bold" Foreground="{StaticResource OnPrimaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <TextBlock Text="Borrar un número" FontSize="24" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Spacing="12">
-                        <Border Width="44" Height="44" CornerRadius="8" Background="{StaticResource AccentBrush}">
-                            <TextBlock Text="A" FontSize="24" FontWeight="Bold" Foreground="{StaticResource OnPrimaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <Border MinWidth="44" Height="44" Padding="10,0" CornerRadius="8" Background="{StaticResource AccentBrush}">
+                            <TextBlock x:Name="ChipBorrarTodo" Text="A" FontSize="24" FontWeight="Bold" Foreground="{StaticResource OnPrimaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <TextBlock Text="Borrar todo" FontSize="24" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Spacing="12">
-                        <Border Width="44" Height="44" CornerRadius="8" Background="{StaticResource AccentBrush}">
-                            <TextBlock Text="#" FontSize="24" FontWeight="Bold" Foreground="{StaticResource OnPrimaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <Border MinWidth="44" Height="44" Padding="10,0" CornerRadius="8" Background="{StaticResource AccentBrush}">
+                            <TextBlock x:Name="ChipIngresar" Text="#" FontSize="24" FontWeight="Bold" Foreground="{StaticResource OnPrimaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <TextBlock Text="Ingresar" FontSize="24" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
                     </StackPanel>

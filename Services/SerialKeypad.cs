@@ -10,7 +10,8 @@ namespace AppGym
     //
     // Protocolo, una línea por mensaje a 115200 baudios:
     //   ESP32 -> PC:  TECLA:<lo tipeado>   DNI:<dni>   PING
-    //   PC -> ESP32:  OPEN   o   DENY
+    //   PC -> ESP32:  OPEN   o   DENY   (respuesta a un DNI:)
+    //                 ABRIR             (DNI ingresado en el teclado numérico de la PC)
     // Cualquier otra línea (mensajes de arranque del ESP32, "# ...") se ignora.
     public sealed class SerialKeypad : IDisposable
     {
@@ -133,6 +134,22 @@ namespace AppGym
             catch (Exception ex)
             {
                 Logger.Error($"[Teclado USB] No se pudo responder al ESP32", ex);
+            }
+        }
+
+        // Pide al ESP32 que abra la puerta (el acceso ya lo validó la app).
+        public bool Abrir()
+        {
+            try
+            {
+                if (!_puerto.IsOpen) return false;
+                _puerto.WriteLine("ABRIR");
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Logger.Error("[Teclado USB] No se pudo pedir la apertura al ESP32", ex);
+                return false;
             }
         }
 

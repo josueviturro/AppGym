@@ -29,16 +29,16 @@
 // Mensajes por el cable USB (115200 baudios, una línea por mensaje):
 //   ESP32 -> PC:  TECLA:<lo tipeado>   DNI:<dni>   PING   CONFIG_OK   CONFIG_ERROR
 //                 "# ..." = informativo (la app lo ignora)
-//   PC -> ESP32:  OPEN   DENY
+//   PC -> ESP32:  OPEN   DENY    (respuesta a un DNI:)
+//                 ABRIR          (abrir sin tipear acá: el DNI se ingresó en el
+//                                 teclado numérico de la PC y la app ya lo validó)
 //                 CONFIG:usb
 //                 CONFIG:wifi<TAB>red<TAB>clave red<TAB>ip pc<TAB>puerto<TAB>clave teclado
 //
-// Librería necesaria (Arduino IDE -> Gestor de librerías):
-//   "Keypad" de Mark Stanley y Alexander Brevig
+// No necesita librerías extra (el teclado se lee con código propio).
 // Placa: "ESP32 Dev Module" (paquete esp32 de Espressif).
 // =====================================================================
 
-#include <Keypad.h>
 #include <Preferences.h>
 #include <WiFi.h>
 #include <HTTPClient.h>
@@ -48,6 +48,11 @@
 // ---------------------------------------------------------------------
 const int  PIN_RELE              = 23;
 const bool RELE_ACTIVO_EN_BAJO   = true;   // la mayoría de los módulos de relé se activan con LOW
+// Cerradura magnética: traba mientras tiene corriente. El relé queda activado
+// todo el tiempo (cerradura en NO) y se suelta al dar acceso para cortarle la
+// corriente. Si el ESP32 se queda sin alimentación, la puerta queda libre.
+// false = cerradura común (eléctrica): el relé se activa solo para abrir.
+const bool CERRADURA_MAGNETICA   = true;
 const unsigned long TIEMPO_APERTURA_MS = 3000;  // cuánto tiempo queda abierta la cerradura
 
 const int  PIN_LED               = 2;      // LED de la placa
@@ -77,7 +82,79 @@ byte pinesColumnas[3] = {26, 27, 14};
 // de entrada y no tienen resistencia interna: marcan teclas fantasma).
 byte pinesFilas[FILAS] = {21, 32, 33, 25};
 
-Keypad teclado = Keypad(makeKeymap(teclas), pinesFilas, pinesColumnas, FILAS, COLUMNAS);
+// Lectura del teclado (propia, sin la librería Keypad).
+// La librería Keypad leía las filas en el mismo instante en que activaba la
+// columna y aceptaba una tecla con UNA sola lectura: con cables largos, al
+// apretar una tecla el cable de la fila vecina recibe un "pico" y a veces se
+// leía la tecla de arriba (apretar 6 marcaba 3). Acá:
+//   - se espera a que la señal se asiente antes de leer,
+//   - la tecla tiene que leerse igual varias veces seguidas,
+//   - si aparecen dos teclas a la vez, esa lectura no cuenta.
+const unsigned long ESCANEO_CADA_MS  = 5;   // cada cuánto se lee el teclado
+const byte          LECTURAS_IGUALES = 5;   // 5 x 5 ms = 25 ms firme para aceptar
+const unsigned int  ASENTAR_US       = 40;  // espera tras activar cada columna
+const char          VARIAS_TECLAS    = '?';
+
+// Lee la matriz una vez: devuelve la tecla apretada, 0 si no hay ninguna o
+// VARIAS_TECLAS si hay más de una.
+char escanearMatriz() {
+  char encontrada = 0;
+  byte cuantas = 0;
+  for (byte c = 0; c < COLUMNAS; c++) {
+    pinMode(pinesColumnas[c], OUTPUT);
+    digitalWrite(pinesColumnas[c], LOW);
+    delayMicroseconds(ASENTAR_US);
+    for (byte f = 0; f < FILAS; f++) {
+      if (digitalRead(pinesFilas[f]) == LOW) {
+        encontrada = teclas[f][c];
+        cuantas++;
+      }
+    }
+    // Columna en reposo: entrada con resistencia (no queda "al aire").
+    digitalWrite(pinesColumnas[c], HIGH);
+    pinMode(pinesColumnas[c], INPUT_PULLUP);
+  }
+  return cuantas > 1 ? VARIAS_TECLAS : encontrada;
+}
+
+char teclaCandidata = 0;   // lo último leído
+byte vecesIgual = 0;       // cuántas lecturas seguidas dio lo mismo
+char teclaFirme = 0;       // la tecla aceptada (0 = ninguna apretada)
+unsigned long ultimoEscaneo = 0;
+
+// Devuelve una tecla recién apretada (una sola vez por pulsación) o 0.
+char leerTeclado() {
+  if (millis() - ultimoEscaneo < ESCANEO_CADA_MS) return 0;
+  ultimoEscaneo = millis();
+
+  char leida = escanearMatriz();
+  if (leida == teclaCandidata) {
+    if (vecesIgual < 255) vecesIgual++;
+  } else {
+    teclaCandidata = leida;
+    vecesIgual = 1;
+  }
+  if (vecesIgual != LECTURAS_IGUALES) return 0;  // todavía no está firme (o ya se procesó)
+
+  if (leida == 0) {             // se soltó
+    teclaFirme = 0;
+    return 0;
+  }
+  if (leida == VARIAS_TECLAS) { // dos teclas a la vez: no se adivina
+    Serial.println("# varias teclas a la vez (ignorado)");
+    return 0;
+  }
+  if (leida != teclaFirme) {
+    teclaFirme = leida;
+    return leida;
+  }
+  return 0;
+}
+
+void iniciarTeclado() {
+  for (byte f = 0; f < FILAS; f++) pinMode(pinesFilas[f], INPUT_PULLUP);
+  for (byte c = 0; c < COLUMNAS; c++) pinMode(pinesColumnas[c], INPUT_PULLUP);
+}
 
 // ---------------------------------------------------------------------
 const int  LARGO_MINIMO_DNI = 6;
@@ -157,7 +234,9 @@ void aplicarConfiguracion(const String& datos) {
 
 // ---------------------------------------------------------------------
 void setRele(bool abierto) {
-  bool nivel = abierto ? !RELE_ACTIVO_EN_BAJO : RELE_ACTIVO_EN_BAJO;
+  // Magnética: relé activado = cerrada. Común: relé activado = abierta.
+  bool activar = CERRADURA_MAGNETICA ? !abierto : abierto;
+  bool nivel = activar ? !RELE_ACTIVO_EN_BAJO : RELE_ACTIVO_EN_BAJO;
   digitalWrite(PIN_RELE, nivel ? HIGH : LOW);
 }
 
@@ -348,16 +427,20 @@ void enviarPing() {
   }
 }
 
+void abrirPuerta() {
+  digitalWrite(PIN_LED, HIGH);
+  setRele(true);
+  delay(TIEMPO_APERTURA_MS);
+  setRele(false);
+  digitalWrite(PIN_LED, LOW);
+}
+
 void enviarDni() {
   if (modoWifi) descartarTecleoPendiente();  // la pantalla pasa directo al cartel
   int resultado = modoWifi ? consultarAccesoWifi(dni) : consultarAccesoUsb(dni);
 
   if (resultado == 1) {
-    digitalWrite(PIN_LED, HIGH);
-    setRele(true);
-    delay(TIEMPO_APERTURA_MS);
-    setRele(false);
-    digitalWrite(PIN_LED, LOW);
+    abrirPuerta();
   } else if (resultado == 0) {
     parpadear(3, 120);
   } else {
@@ -376,7 +459,7 @@ void setup() {
   pinMode(PIN_LED, OUTPUT);
   digitalWrite(PIN_LED, LOW);
 
-  teclado.setDebounceTime(30);
+  iniciarTeclado();
   cargarConfiguracion();
 
   if (modoWifi) {
@@ -390,9 +473,15 @@ void setup() {
 }
 
 void loop() {
-  leerLineaSerie();  // atiende CONFIG:... en cualquier momento
+  // Atiende CONFIG:... en cualquier momento, y ABRIR cuando el DNI se ingresó
+  // en el teclado numérico de la PC.
+  if (leerLineaSerie() == "ABRIR") {
+    Serial.println("# Apertura pedida por la PC");
+    abrirPuerta();
+    ultimoPing = millis();
+  }
 
-  char tecla = teclado.getKey();
+  char tecla = leerTeclado();
 
   if (tecla) {
     ultimaTecla = millis();

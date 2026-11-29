@@ -798,6 +798,16 @@
                                 </StackPanel>
                             </Border>
                             <Button x:Name="BtnAplicarTeclado" Style="{StaticResource SecondaryActionButtonStyle}" Content="Solo guardar puerto y clave (sin programar)" Click="BtnAplicarTeclado_Click" />
+
+                            <Border BorderBrush="{StaticResource BorderColorBrush}" BorderThickness="0,1,0,0" Margin="0,4,0,0" />
+
+                            <!-- Teclado numérico de la PC -->
+                            <TextBlock Text="Teclado numérico de esta PC" Style="{StaticResource FieldLabelStyle}" />
+                            <TextBlock Style="{StaticResource MutedTextStyle}"
+                                       Text="Usa el bloque de números de la derecha (o un teclado numérico USB) como teclado de la puerta. Mientras LyonFit está abierto, esas teclas escriben solo acá; los números de arriba y el resto del teclado siguen normales. La puerta la abre el ESP32 conectado por USB." />
+                            <ToggleSwitch x:Name="TglTecladoNumerico" OnContent="Activado" OffContent="Desactivado" Toggled="TglTecladoNumerico_Toggled" />
+                            <TextBlock Style="{StaticResource MutedTextStyle}" FontSize="12"
+                                       Text="Números + Enter para ingresar  ·  − o Supr borra un número  ·  * borra todo" />
                         </StackPanel>
                     </Border>
 

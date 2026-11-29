@@ -26,6 +26,9 @@ namespace AppGym
         public string? WifiNombre { get; set; }
         public string? WifiIpPc { get; set; }
 
+        // Usar el bloque numérico de esta PC (o un numpad USB) como teclado de la puerta.
+        public bool TecladoNumericoPc { get; set; }
+
         // Meses de cuota que suma cada pago.
         public int MesesPorPago { get; set; } = 1;
 

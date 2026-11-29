@@ -59,9 +59,14 @@ namespace AppGym
         // Muestra lo que el socio va tipeando ("" lo oculta). Mientras se muestra el
         // resultado de un acceso se ignora: puede llegar tarde el aviso de la última
         // tecla y no tiene que tapar el cartel de concedido/denegado.
-        public void MostrarTecleo(string tipeado)
+        public void MostrarTecleo(string tipeado, bool desdeTecladoPc = false)
         {
             if (ContenidoResultado.Visibility == Visibility.Visible) return;
+
+            // Las instrucciones dependen del teclado que se está usando.
+            ChipBorrarUno.Text = desdeTecladoPc ? "−" : "B";
+            ChipBorrarTodo.Text = desdeTecladoPc ? "*" : "A";
+            ChipIngresar.Text = desdeTecladoPc ? "Enter" : "#";
 
             _timerBorrarTecleo.Stop();
             if (string.IsNullOrEmpty(tipeado))

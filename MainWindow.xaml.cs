@@ -40,6 +40,7 @@ namespace AppGym
 
         private AccessServer? _servidorTeclado;
         private SerialKeypad? _tecladoUsb;
+        private readonly TecladoNumericoPc _tecladoNumerico;
         private readonly DispatcherQueueTimer _timerEstadoTeclado;
         private AccessDisplayWindow? _pantallaAcceso;
 
@@ -86,11 +87,20 @@ namespace AppGym
 
             IniciarServidorTeclado(avisar: false);
             ConectarTecladoUsb(avisar: false);
+
+            // Teclado numérico de la PC como teclado de la puerta (opcional).
+            _tecladoNumerico = new TecladoNumericoPc(DispatcherQueue);
+            _tecladoNumerico.TecleoCambiado += tipeado => _pantallaAcceso?.MostrarTecleo(tipeado, desdeTecladoPc: true);
+            _tecladoNumerico.DniIngresado += IngresoDesdeTecladoNumerico;
+            _tecladoNumerico.DniIncompleto += () => MostrarAviso(InfoBarSeverity.Warning, "DNI incompleto", "Se necesitan al menos 6 números.");
+            if (AppSettings.Instance.TecladoNumericoPc) _tecladoNumerico.Activar();
+
             AbrirPantallaAcceso();
 
             Closed += (_, _) =>
             {
                 _timerEstadoTeclado.Stop();
+                _tecladoNumerico.Dispose();
                 _servidorTeclado?.Dispose();
                 _tecladoUsb?.Dispose();
                 _pantallaAcceso?.Close();
@@ -855,6 +865,50 @@ namespace AppGym
             return new ResultadoAcceso(concedido, nombre, motivo);
         }
 
+        // DNI ingresado en el teclado numérico de la PC: lo valida la app y, si
+        // corresponde, le pide al ESP32 (por USB) que abra la puerta.
+        private void IngresoDesdeTecladoNumerico(string dni)
+        {
+            var resultado = ProcesarIngreso(dni);
+            if (!resultado.Concedido) return;
+
+            if (_tecladoUsb?.Abierto == true)
+            {
+                if (_tecladoUsb.Abrir()) Logger.Info("[Teclado numérico] Apertura pedida al ESP32.");
+            }
+            else
+            {
+                Logger.Aviso("[Teclado numérico] Acceso concedido, pero no hay ESP32 conectado por USB para abrir la puerta.");
+                MostrarAviso(InfoBarSeverity.Warning, "La puerta no se abrió",
+                    "El teclado numérico de la PC abre la puerta a través del ESP32 conectado por USB, y no está conectado.");
+            }
+        }
+
+        private void TglTecladoNumerico_Toggled(object sender, RoutedEventArgs e)
+        {
+            var activar = TglTecladoNumerico.IsOn;
+            var config = AppSettings.Instance;
+            if (config.TecladoNumericoPc == activar && _tecladoNumerico.Activo == activar) return;
+
+            if (activar)
+            {
+                if (!_tecladoNumerico.Activar())
+                {
+                    TglTecladoNumerico.IsOn = false;
+                    MostrarAviso(InfoBarSeverity.Error, "Teclado numérico", "No se pudo activar. Mirá el registro de eventos.");
+                    return;
+                }
+            }
+            else
+            {
+                _tecladoNumerico.Desactivar();
+            }
+
+            config.TecladoNumericoPc = activar;
+            try { config.Guardar(); }
+            catch (Exception ex) { Logger.Error("[Config] No se pudo guardar config.json", ex); }
+        }
+
         private void IniciarServidorTeclado(bool avisar)
         {
             _servidorTeclado?.Dispose();
@@ -1286,6 +1340,7 @@ namespace AppGym
         {
             var config = AppSettings.Instance;
             TxtConfigNombre.Text = config.NombreGimnasio;
+            TglTecladoNumerico.IsOn = _tecladoNumerico.Activo;
 
             MostrarConfigTeclado();
 
